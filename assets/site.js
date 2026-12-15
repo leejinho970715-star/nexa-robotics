@@ -45,7 +45,37 @@ document.addEventListener("click", (event) => {
   destination.focus({ preventScroll: true });
   destination.scrollIntoView({ behavior: "smooth" });
 });
-matchMedia("(max-width: 720px)").addEventListener("change", () => setMenu(false));
+matchMedia("(max-width: 1120px)").addEventListener("change", () => setMenu(false));
+
+$$("[data-tab-list]").forEach((list) => {
+  const tabs = $$('[role="tab"]', list);
+  const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+
+  function selectTab(selected) {
+    tabs.forEach((tab, index) => {
+      const active = index === selected;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panels[index].hidden = !active;
+    });
+  }
+
+  tabs.forEach((tab, index) => tab.addEventListener("click", () => selectTab(index)));
+  list.addEventListener("keydown", (event) => {
+    const current = tabs.indexOf(document.activeElement);
+    const destinations = {
+      ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+      ArrowRight: (current + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1
+    };
+    if (current < 0 || !Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    const selected = destinations[event.key];
+    selectTab(selected);
+    tabs[selected].focus();
+  });
+});
 
 const hero = $(".hero");
 const heroTabGroup = $(".hero-tabs");
@@ -292,6 +322,7 @@ inquiryForm.addEventListener("submit", (event) => {
 
 const progressBar = $(".reading-progress");
 const header = $(".site-header");
+const quickTop = $(".quick-top");
 const navLinks = $$('a[href^="#"]', menu);
 const navSections = $$("main section[id]").filter((section) => navLinks.some((link) => link.hash === "#" + section.id));
 let scrollFrame;
@@ -300,6 +331,7 @@ function updateScrollUI() {
   scrollFrame = undefined;
   const scrollable = document.documentElement.scrollHeight - innerHeight;
   progressBar.style.transform = "scaleX(" + (scrollable > 0 ? scrollY / scrollable : 0) + ")";
+  quickTop.classList.toggle("is-visible", scrollY > innerHeight * .65);
   const marker = header.offsetHeight + innerHeight * .22;
   const active = navSections.findLast((section) => section.getBoundingClientRect().top <= marker);
   navLinks.forEach((link) => {
@@ -344,6 +376,11 @@ if (motion && scrollMotion) {
       })
         .fromTo($(".approach-image", panel), { scale: .88, y: 58, opacity: .45 }, { scale: 1, y: 0, opacity: 1, duration: 1 })
         .fromTo($(".approach-caption", panel), { y: 25, opacity: .4 }, { y: 0, opacity: 1, duration: .55 }, .45);
+    });
+
+    motion.fromTo(".process-steps", { "--process-progress": 0 }, {
+      "--process-progress": 1, ease: "none",
+      scrollTrigger: { trigger: ".process-steps", start: "top 80%", end: "bottom 56%", scrub: .5 }
     });
 
     motion.fromTo(".contact-visual img", { scale: 1.12, yPercent: -3 }, {
