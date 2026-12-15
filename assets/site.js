@@ -12,20 +12,32 @@ function setIcon(container, id) {
 
 const menu = $(".site-nav");
 const menuToggle = $(".menu-toggle");
+const menuGroups = $$(".nav-group", menu);
 
 function setMenu(open) {
   menu.classList.toggle("is-open", open);
   menuToggle.setAttribute("aria-expanded", String(open));
   menuToggle.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
   setIcon(menuToggle, open ? "close" : "menu");
+  if (!open) menuGroups.forEach((group) => { group.open = false; });
 }
 
 menuToggle.addEventListener("click", () => setMenu(!menu.classList.contains("is-open")));
 menu.addEventListener("click", (event) => {
   if (event.target.closest("a")) setMenu(false);
 });
+document.addEventListener("focusin", (event) => {
+  if (!event.target.closest(".site-header")) setMenu(false);
+});
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && menu.classList.contains("is-open")) {
+  if (event.key !== "Escape") return;
+  const openGroup = $(".nav-group[open]", menu);
+  if (openGroup) {
+    event.preventDefault();
+    openGroup.open = false;
+    $("summary", openGroup).focus();
+  } else if (menu.classList.contains("is-open")) {
+    event.preventDefault();
     setMenu(false);
     menuToggle.focus();
   }
@@ -45,7 +57,7 @@ document.addEventListener("click", (event) => {
   destination.focus({ preventScroll: true });
   destination.scrollIntoView({ behavior: "smooth" });
 });
-matchMedia("(max-width: 1120px)").addEventListener("change", () => setMenu(false));
+matchMedia("(max-width: 820px)").addEventListener("change", () => setMenu(false));
 
 $$("[data-tab-list]").forEach((list) => {
   const tabs = $$('[role="tab"]', list);

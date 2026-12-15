@@ -21,10 +21,10 @@
   <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/img/hero.webp" as="image" fetchpriority="high">
   <link rel="preload" href="./assets/vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/site.css?v=3">
+  <link rel="stylesheet" href="./assets/site.css?v=4">
   <script defer src="./assets/vendor/gsap.min.js"></script>
   <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
-  <script defer src="./assets/site.js?v=3"></script>
+  <script defer src="./assets/site.js?v=4"></script>
 </head>
 <body id="top">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,6 +40,7 @@
     <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -48,17 +49,32 @@
       <a class="brand" href="#top"><img src="./assets/img/nexa-logo.svg" width="149" height="44" alt="넥사 로보틱스 홈"></a>
       <nav class="site-nav" id="site-nav" aria-label="주 메뉴">
         <a href="#about">회사소개</a>
-        <a href="#robotics">피지컬 AI</a>
-        <a href="#industries">적용 분야</a>
-        <a href="#software">소프트웨어 AI</a>
-        <a href="#integration">시스템 연동</a>
+        <details class="nav-group" name="main-nav">
+          <summary>제품·서비스 <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <div class="nav-submenu">
+            <a href="#robotics">피지컬 AI</a>
+            <a href="#software">소프트웨어 AI</a>
+          </div>
+        </details>
+        <details class="nav-group" name="main-nav">
+          <summary>솔루션 <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <div class="nav-submenu">
+            <a href="#industries">적용 분야</a>
+            <a href="#integration">시스템 연동</a>
+          </div>
+        </details>
         <a href="#technology">기술</a>
-        <a href="#process">도입 절차</a>
-        <a href="#faq">FAQ</a>
-        <a class="button button-compact nav-mobile-contact" href="#contact">프로젝트 문의 <svg class="icon"><use href="#i-up-right"/></svg></a>
+        <details class="nav-group" name="main-nav">
+          <summary>도입 안내 <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <div class="nav-submenu">
+            <a href="#process">도입 절차</a>
+            <a href="#faq">FAQ</a>
+          </div>
+        </details>
+        <a class="nav-mobile-contact" href="#contact">프로젝트 문의 <svg class="icon"><use href="#i-up-right"/></svg></a>
       </nav>
-      <a class="button button-compact header-contact" href="#contact">프로젝트 문의 <svg class="icon"><use href="#i-up-right"/></svg></a>
-      <button class="button button-icon menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="메뉴 열기"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <a class="header-contact" href="#contact">프로젝트 문의 <svg class="icon"><use href="#i-up-right"/></svg></a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="메뉴 열기"><svg class="icon"><use href="#i-menu"/></svg></button>
     </div>
     <div class="reading-progress" aria-hidden="true"></div>
   </header>
@@ -92,12 +108,12 @@
         </div>
         <div class="hero-controls">
           <div class="hero-tabs" role="group" aria-label="소개 슬라이드 선택">
-            <button type="button" class="button button-compact hero-tab" aria-controls="hero-physical" aria-current="true"><span class="hero-tab-number">01</span> Physical AI<span class="hero-tab-progress" aria-hidden="true"></span></button>
-            <button type="button" class="button button-compact hero-tab" aria-controls="hero-software"><span class="hero-tab-number">02</span> Software AI<span class="hero-tab-progress" aria-hidden="true"></span></button>
-            <button type="button" class="button button-compact hero-tab" aria-controls="hero-technology"><span class="hero-tab-number">03</span> Technology<span class="hero-tab-progress" aria-hidden="true"></span></button>
+            <button type="button" class="hero-tab" aria-controls="hero-physical" aria-current="true"><span class="hero-tab-number">01</span> Physical AI<span class="hero-tab-progress" aria-hidden="true"></span></button>
+            <button type="button" class="hero-tab" aria-controls="hero-software"><span class="hero-tab-number">02</span> Software AI<span class="hero-tab-progress" aria-hidden="true"></span></button>
+            <button type="button" class="hero-tab" aria-controls="hero-technology"><span class="hero-tab-number">03</span> Technology<span class="hero-tab-progress" aria-hidden="true"></span></button>
           </div>
-          <button class="button button-icon hero-pause" type="button" aria-label="슬라이드 자동 재생 일시정지"><svg class="icon"><use href="#i-pause"/></svg></button>
-          <a class="button button-compact hero-scroll" href="#robotics">SCROLL TO EXPLORE <svg class="icon"><use href="#i-down"/></svg></a>
+          <button class="control-button hero-pause" type="button" aria-label="슬라이드 자동 재생 일시정지"><svg class="icon"><use href="#i-pause"/></svg></button>
+          <a class="hero-scroll" href="#robotics">SCROLL TO EXPLORE <svg class="icon"><use href="#i-down"/></svg></a>
         </div>
       </div>
     </section>
@@ -112,10 +128,10 @@
       </div>
       <div class="catalog-toolbar" data-reveal>
         <div class="filters" role="group" aria-label="로봇 유형 필터">
-          <button class="button button-compact" type="button" aria-pressed="true" data-filter="all">전체</button>
-          <button class="button button-compact" type="button" aria-pressed="false" data-filter="work">조작·협업</button>
-          <button class="button button-compact" type="button" aria-pressed="false" data-filter="mobility">이동·물류</button>
-          <button class="button button-compact" type="button" aria-pressed="false" data-filter="inspection">점검·탐사</button>
+          <button class="tab-button" type="button" aria-pressed="true" data-filter="all">전체</button>
+          <button class="tab-button" type="button" aria-pressed="false" data-filter="work">조작·협업</button>
+          <button class="tab-button" type="button" aria-pressed="false" data-filter="mobility">이동·물류</button>
+          <button class="tab-button" type="button" aria-pressed="false" data-filter="inspection">점검·탐사</button>
         </div>
         <p class="catalog-count" aria-live="polite"><span id="product-count">06</span> PRODUCTS</p>
       </div>
@@ -159,49 +175,6 @@
       </div>
     </section>
 
-    <section class="section industries" id="industries" aria-labelledby="industries-title">
-      <div class="shell">
-        <div class="section-head" data-reveal>
-          <div>
-            <p class="eyebrow"><span></span> INDUSTRIES</p>
-            <h2 id="industries-title">산업별 적용 분야<span class="period">.</span></h2>
-          </div>
-          <p class="section-lead">제조, 물류, 시설 점검 현장의 작업을 살펴보고 어떤 로봇이 맞는지 확인해 보세요.</p>
-        </div>
-        <div class="industry-tabs" role="tablist" aria-label="산업 분야" data-tab-list>
-          <button type="button" class="button button-compact" role="tab" id="industry-tab-manufacturing" aria-controls="industry-manufacturing" aria-selected="true">제조</button>
-          <button type="button" class="button button-compact" role="tab" id="industry-tab-logistics" aria-controls="industry-logistics" aria-selected="false" tabindex="-1">물류</button>
-          <button type="button" class="button button-compact" role="tab" id="industry-tab-inspection" aria-controls="industry-inspection" aria-selected="false" tabindex="-1">시설 점검</button>
-        </div>
-        <div class="industry-showcase" data-reveal>
-          <div class="industry-panel" role="tabpanel" id="industry-manufacturing" aria-labelledby="industry-tab-manufacturing" tabindex="0">
-            <div class="industry-image"><img src="./assets/img/industry-manufacturing.webp" width="1200" height="675" fetchpriority="low" decoding="async" alt="제조 라인에서 금속 부품을 옮기는 협동로봇"></div>
-            <div class="industry-copy">
-              <h3>제조 자동화</h3>
-              <p>협동로봇과 비전 검사를 조합해 부품을 집어 옮기고, 조립 상태와 외관을 검사합니다.</p>
-              <ul><li>부품 조립 및 정렬</li><li>외관 검사 및 분류</li></ul>
-            </div>
-          </div>
-          <div class="industry-panel" role="tabpanel" id="industry-logistics" aria-labelledby="industry-tab-logistics" tabindex="0" hidden>
-            <div class="industry-image"><img src="./assets/img/industry-logistics.webp" width="1200" height="675" fetchpriority="low" decoding="async" alt="물류센터 통로에서 적재함을 나르는 자율이동로봇"></div>
-            <div class="industry-copy">
-              <h3>물류 자동화</h3>
-              <p>자율이동로봇이 자재와 적재함을 지정된 위치로 옮깁니다. 작업 구역의 이동 경로와 인수·인계 지점을 함께 설계합니다.</p>
-              <ul><li>공정 간 자재 이송</li><li>창고 피킹 및 출고 보조</li></ul>
-            </div>
-          </div>
-          <div class="industry-panel" role="tabpanel" id="industry-inspection" aria-labelledby="industry-tab-inspection" tabindex="0" hidden>
-            <div class="industry-image"><img src="./assets/img/industry-inspection.webp" width="1200" height="675" fetchpriority="low" decoding="async" alt="산업 건물의 외부 설비를 점검하는 카메라 장착 드론"></div>
-            <div class="industry-copy">
-              <h3>설비 점검</h3>
-              <p>시설의 지형과 접근 조건에 따라 사족보행 로봇, 궤도형 로버 또는 드론으로 영상과 센서 데이터를 수집합니다.</p>
-              <ul><li>정기 순회 및 상태 기록</li><li>외벽·고소 설비 촬영</li></ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="section software" id="software" aria-labelledby="software-title">
       <div class="shell">
         <div class="section-head" data-reveal>
@@ -234,6 +207,49 @@
       </div>
     </section>
 
+    <section class="section industries" id="industries" aria-labelledby="industries-title">
+      <div class="shell">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span></span> INDUSTRIES</p>
+            <h2 id="industries-title">산업별 적용 분야<span class="period">.</span></h2>
+          </div>
+          <p class="section-lead">제조, 물류, 시설 점검 현장의 작업을 살펴보고 어떤 로봇이 맞는지 확인해 보세요.</p>
+        </div>
+        <div class="industry-tabs" role="tablist" aria-label="산업 분야" data-tab-list>
+          <button type="button" class="tab-button" role="tab" id="industry-tab-manufacturing" aria-controls="industry-manufacturing" aria-selected="true">제조</button>
+          <button type="button" class="tab-button" role="tab" id="industry-tab-logistics" aria-controls="industry-logistics" aria-selected="false" tabindex="-1">물류</button>
+          <button type="button" class="tab-button" role="tab" id="industry-tab-inspection" aria-controls="industry-inspection" aria-selected="false" tabindex="-1">시설 점검</button>
+        </div>
+        <div class="industry-showcase" data-reveal>
+          <div class="industry-panel" role="tabpanel" id="industry-manufacturing" aria-labelledby="industry-tab-manufacturing" tabindex="0">
+            <div class="industry-image"><img src="./assets/img/industry-manufacturing.webp" width="1200" height="675" fetchpriority="low" decoding="async" alt="제조 라인에서 금속 부품을 옮기는 협동로봇"></div>
+            <div class="industry-copy">
+              <h3>제조 자동화</h3>
+              <p>협동로봇과 비전 검사를 조합해 부품을 집어 옮기고, 조립 상태와 외관을 검사합니다.</p>
+              <ul><li>부품 조립 및 정렬</li><li>외관 검사 및 분류</li></ul>
+            </div>
+          </div>
+          <div class="industry-panel" role="tabpanel" id="industry-logistics" aria-labelledby="industry-tab-logistics" tabindex="0" hidden>
+            <div class="industry-image"><img src="./assets/img/industry-logistics.webp" width="1200" height="675" fetchpriority="low" decoding="async" alt="물류센터 통로에서 적재함을 나르는 자율이동로봇"></div>
+            <div class="industry-copy">
+              <h3>물류 자동화</h3>
+              <p>자율이동로봇이 자재와 적재함을 지정된 위치로 옮깁니다. 작업 구역의 이동 경로와 인수·인계 지점을 함께 설계합니다.</p>
+              <ul><li>공정 간 자재 이송</li><li>창고 피킹 및 출고 보조</li></ul>
+            </div>
+          </div>
+          <div class="industry-panel" role="tabpanel" id="industry-inspection" aria-labelledby="industry-tab-inspection" tabindex="0" hidden>
+            <div class="industry-image"><img src="./assets/img/industry-inspection.webp" width="1200" height="675" fetchpriority="low" decoding="async" alt="산업 건물의 외부 설비를 점검하는 카메라 장착 드론"></div>
+            <div class="industry-copy">
+              <h3>설비 점검</h3>
+              <p>시설의 지형과 접근 조건에 따라 사족보행 로봇, 궤도형 로버 또는 드론으로 영상과 센서 데이터를 수집합니다.</p>
+              <ul><li>정기 순회 및 상태 기록</li><li>외벽·고소 설비 촬영</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section shell integration" id="integration" aria-labelledby="integration-title">
       <div class="section-head" data-reveal>
         <div>
@@ -244,9 +260,9 @@
       </div>
       <div class="integration-console" data-reveal>
         <div class="integration-tabs" role="tablist" aria-label="시스템 연동 흐름" data-tab-list>
-          <button type="button" class="button button-compact" role="tab" id="integration-tab-input" aria-controls="integration-input" aria-selected="true">현장 수집 <svg class="icon"><use href="#i-grid"/></svg></button>
-          <button type="button" class="button button-compact" role="tab" id="integration-tab-ai" aria-controls="integration-ai" aria-selected="false" tabindex="-1">AI 판단 <svg class="icon"><use href="#i-chip"/></svg></button>
-          <button type="button" class="button button-compact" role="tab" id="integration-tab-action" aria-controls="integration-action" aria-selected="false" tabindex="-1">작업 실행 <svg class="icon"><use href="#i-move"/></svg></button>
+          <button type="button" class="tab-button" role="tab" id="integration-tab-input" aria-controls="integration-input" aria-selected="true">현장 수집 <svg class="icon"><use href="#i-grid"/></svg></button>
+          <button type="button" class="tab-button" role="tab" id="integration-tab-ai" aria-controls="integration-ai" aria-selected="false" tabindex="-1">AI 판단 <svg class="icon"><use href="#i-chip"/></svg></button>
+          <button type="button" class="tab-button" role="tab" id="integration-tab-action" aria-controls="integration-action" aria-selected="false" tabindex="-1">작업 실행 <svg class="icon"><use href="#i-move"/></svg></button>
         </div>
         <div class="integration-panel" role="tabpanel" id="integration-input" aria-labelledby="integration-tab-input" tabindex="0">
           <h3>현장에서 들어오는 정보를 모읍니다</h3>
@@ -377,16 +393,16 @@
     <div class="shell">
       <div class="footer-top">
         <a class="brand" href="#top"><img src="./assets/img/nexa-logo.svg" width="149" height="44" alt="넥사 로보틱스 홈"></a>
-        <nav aria-label="푸터 메뉴"><a href="#about">회사소개</a><a href="#robotics">피지컬 AI</a><a href="#industries">적용 분야</a><a href="#software">소프트웨어 AI</a><a href="#integration">시스템 연동</a><a href="#process">도입 절차</a><a href="#faq">FAQ</a><a href="#contact">프로젝트 문의</a></nav>
+        <nav aria-label="푸터 메뉴"><a href="#about">회사소개</a><a href="#robotics">제품·서비스</a><a href="#industries">솔루션</a><a href="#technology">기술</a><a href="#process">도입 안내</a><a href="#contact">프로젝트 문의</a></nav>
       </div>
       <div class="footer-base"><p>© 2026 NEXA ROBOTICS. All rights reserved.</p><p>Developed By <strong>EungyuLee</strong></p></div>
     </div>
   </footer>
-  <a class="button button-compact quick-top" href="#top" aria-label="맨 위로">TOP <svg class="icon"><use href="#i-up"/></svg></a>
+  <a class="quick-top" href="#top" aria-label="맨 위로">TOP <svg class="icon"><use href="#i-up"/></svg></a>
 
   <dialog class="dialog product-dialog" id="product-dialog" aria-labelledby="product-dialog-title">
     <div class="dialog-inner">
-      <button class="button button-icon dialog-close" type="button" data-close-dialog aria-label="제품 상세 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
+      <button class="control-button dialog-close" type="button" data-close-dialog aria-label="제품 상세 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
       <img class="dialog-image" width="720" height="540" alt="">
       <div class="dialog-copy">
         <p class="eyebrow"><span></span><span class="dialog-code"></span></p>
@@ -401,7 +417,7 @@
 
   <dialog class="dialog inquiry-dialog" id="inquiry-dialog" aria-labelledby="inquiry-dialog-title">
     <div class="dialog-inner">
-      <button class="button button-icon dialog-close" type="button" data-close-dialog aria-label="문의서 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
+      <button class="control-button dialog-close" type="button" data-close-dialog aria-label="문의서 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
       <div class="dialog-copy">
         <p class="eyebrow"><span></span> PROJECT INQUIRY</p>
         <h2 id="inquiry-dialog-title">프로젝트 문의서</h2>
