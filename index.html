@@ -21,10 +21,10 @@
   <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/img/hero.webp" as="image" fetchpriority="high">
   <link rel="preload" href="./assets/vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/site.css?v=2">
   <script defer src="./assets/vendor/gsap.min.js"></script>
   <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
-  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/site.js?v=2"></script>
 </head>
 <body id="top">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -87,11 +87,11 @@
         </div>
         <div class="hero-controls">
           <div class="hero-tabs" role="group" aria-label="소개 슬라이드 선택">
-            <button type="button" class="hero-tab" aria-controls="hero-physical" aria-current="true"><span>01</span> Physical AI</button>
-            <button type="button" class="hero-tab" aria-controls="hero-software"><span>02</span> Software AI</button>
-            <button type="button" class="hero-tab" aria-controls="hero-technology"><span>03</span> Technology</button>
+            <button type="button" class="hero-tab" aria-controls="hero-physical" aria-current="true"><span class="hero-tab-number">01</span> Physical AI<span class="hero-tab-progress" aria-hidden="true"></span></button>
+            <button type="button" class="hero-tab" aria-controls="hero-software"><span class="hero-tab-number">02</span> Software AI<span class="hero-tab-progress" aria-hidden="true"></span></button>
+            <button type="button" class="hero-tab" aria-controls="hero-technology"><span class="hero-tab-number">03</span> Technology<span class="hero-tab-progress" aria-hidden="true"></span></button>
           </div>
-          <button class="hero-pause circle-button" type="button" aria-label="슬라이드 자동 재생 일시정지"><svg class="icon"><use href="#i-pause"/></svg></button>
+          <button class="hero-pause control-button" type="button" aria-label="슬라이드 자동 재생 일시정지"><svg class="icon"><use href="#i-pause"/></svg></button>
           <a class="hero-scroll" href="#robotics">SCROLL TO EXPLORE <svg class="icon"><use href="#i-down"/></svg></a>
         </div>
       </div>
@@ -187,32 +187,43 @@
     </section>
 
     <section class="technology" id="technology" aria-labelledby="technology-title">
-      <div class="tech-visual" aria-hidden="true"><img src="./assets/img/lab.webp" width="1600" height="900" loading="lazy" alt=""></div>
-      <div class="shell tech-inner">
-        <div class="tech-content" data-reveal>
-          <p class="eyebrow"><span></span> NEXA TECHNOLOGY</p>
-          <h2 id="technology-title">인식에서<br>동작까지<span class="period">.</span></h2>
-          <p>센서로 환경을 읽고, 상황에 맞춰 판단하고, 로봇을 정밀하게 제어합니다. 세 단계가 현장에서 하나의 작업으로 이어집니다.</p>
-          <a class="text-link" href="#approach">핵심 기술 살펴보기 <svg class="icon"><use href="#i-down"/></svg></a>
+      <div class="technology-stage">
+        <div class="tech-visual" aria-hidden="true"><img src="./assets/img/lab.webp" width="1900" height="792" loading="lazy" alt=""></div>
+        <div class="shell tech-inner">
+          <div class="tech-content">
+            <p class="eyebrow"><span></span> NEXA TECHNOLOGY</p>
+            <h2 id="technology-title">인식에서<br>동작까지<span class="period">.</span></h2>
+            <p>센서로 환경을 읽고, 상황에 맞춰 판단하고, 로봇을 정밀하게 제어합니다. 세 단계가 현장에서 하나의 작업으로 이어집니다.</p>
+            <a class="text-link" href="#approach">핵심 기술 살펴보기 <svg class="icon"><use href="#i-down"/></svg></a>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="section shell approach" id="approach" aria-labelledby="approach-title">
-      <div class="section-head" data-reveal>
-        <div>
-          <p class="eyebrow"><span></span> OUR APPROACH</p>
-          <h2 id="approach-title">Perceive. Plan. Act<span class="period">.</span></h2>
-        </div>
-        <p class="section-lead">로봇이 환경의 변화를 감지하고 다음 동작을 결정하도록, 인식 모델부터 구동계까지 함께 설계합니다.</p>
-      </div>
-      <div class="approach-viewport">
-        <div class="approach-grid">
-          <article><svg class="icon"><use href="#i-grid"/></svg><h3>환경 인식</h3><p>카메라와 거리 센서에서 들어오는 정보를 모아 작업 대상, 장애물, 주변 공간을 파악합니다.</p></article>
-          <article><svg class="icon"><use href="#i-chip"/></svg><h3>계획 및 판단</h3><p>작업 목표와 현장 조건을 바탕으로 행동 순서를 만들고 환경이 바뀌면 경로를 다시 계획합니다.</p></article>
-          <article><svg class="icon"><use href="#i-move"/></svg><h3>동작 제어</h3><p>관절과 모터의 피드백을 반영해 작업 대상과 주변 환경에 맞는 동작을 실행합니다.</p></article>
+      <div class="approach-intro">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span></span> OUR APPROACH</p>
+            <h2 id="approach-title">Perceive. Plan. Act<span class="period">.</span></h2>
+          </div>
+          <p class="section-lead">로봇이 환경의 변화를 감지하고 다음 동작을 결정하도록, 인식 모델부터 구동계까지 함께 설계합니다.</p>
         </div>
       </div>
+      <ol class="approach-grid">
+        <li class="approach-panel">
+          <div class="approach-image"><img src="./assets/img/perception.webp" width="1200" height="675" loading="lazy" alt="카메라와 거리 센서로 배관 설비를 점검하는 사족보행 로봇"></div>
+          <div class="approach-caption"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><div><h3>환경 인식</h3><p>카메라와 거리 센서에서 들어오는 정보를 모아 작업 대상, 장애물, 주변 공간을 파악합니다.</p></div></div>
+        </li>
+        <li class="approach-panel">
+          <div class="approach-image"><img src="./assets/img/planning.webp" width="1200" height="675" loading="lazy" alt="자재를 실은 자율이동로봇이 물류센터 통로의 교차점을 지나는 모습"></div>
+          <div class="approach-caption"><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg><div><h3>계획 및 판단</h3><p>작업 목표와 현장 조건을 바탕으로 행동 순서를 만들고 환경이 바뀌면 경로를 다시 계획합니다.</p></div></div>
+        </li>
+        <li class="approach-panel">
+          <div class="approach-image"><img src="./assets/img/control.webp" width="1200" height="675" loading="lazy" alt="협동로봇이 정밀 그리퍼로 가공된 금속 부품을 조립 위치에 옮기는 모습"></div>
+          <div class="approach-caption"><svg class="icon" aria-hidden="true"><use href="#i-move"/></svg><div><h3>동작 제어</h3><p>관절과 모터의 피드백을 반영해 작업 대상과 주변 환경에 맞는 동작을 실행합니다.</p></div></div>
+        </li>
+      </ol>
     </section>
 
     <section class="section about" id="about" aria-labelledby="about-title">
@@ -243,7 +254,7 @@
       <div class="footer-top">
         <a class="brand" href="#top"><img src="./assets/img/nexa-logo.svg" width="149" height="44" alt="넥사 로보틱스 홈"></a>
         <nav aria-label="푸터 메뉴"><a href="#about">회사소개</a><a href="#robotics">피지컬 AI</a><a href="#software">소프트웨어 AI</a><a href="#contact">프로젝트 문의</a></nav>
-        <a class="circle-button footer-top-link" href="#top" aria-label="맨 위로"><svg class="icon"><use href="#i-up"/></svg></a>
+        <a class="control-button footer-top-link" href="#top" aria-label="맨 위로"><svg class="icon"><use href="#i-up"/></svg></a>
       </div>
       <div class="footer-base"><p>© 2026 NEXA ROBOTICS. All rights reserved.</p><p>Developed By <strong>EungyuLee</strong></p></div>
     </div>
@@ -251,7 +262,7 @@
 
   <dialog class="dialog product-dialog" id="product-dialog" aria-labelledby="product-dialog-title">
     <div class="dialog-inner">
-      <button class="dialog-close circle-button" type="button" data-close-dialog aria-label="제품 상세 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
+      <button class="dialog-close control-button" type="button" data-close-dialog aria-label="제품 상세 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
       <img class="dialog-image" width="720" height="540" alt="">
       <div class="dialog-copy">
         <p class="eyebrow"><span></span><span class="dialog-code"></span></p>
@@ -266,7 +277,7 @@
 
   <dialog class="dialog inquiry-dialog" id="inquiry-dialog" aria-labelledby="inquiry-dialog-title">
     <div class="dialog-inner">
-      <button class="dialog-close circle-button" type="button" data-close-dialog aria-label="문의서 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
+      <button class="dialog-close control-button" type="button" data-close-dialog aria-label="문의서 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
       <div class="dialog-copy">
         <p class="eyebrow"><span></span> PROJECT INQUIRY</p>
         <h2 id="inquiry-dialog-title">프로젝트 문의서</h2>

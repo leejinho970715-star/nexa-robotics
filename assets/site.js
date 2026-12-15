@@ -32,35 +32,74 @@ document.addEventListener("keydown", (event) => {
 });
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".site-header")) setMenu(false);
+
+  const link = event.target.closest('a[href^="#"]:not(.skip-link)');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+      event.shiftKey || event.altKey || reducedMotion.matches) return;
+
+  const destination = document.getElementById(link.hash.slice(1));
+  if (!destination) return;
+  event.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+  if (!destination.hasAttribute("tabindex")) destination.tabIndex = -1;
+  destination.focus({ preventScroll: true });
+  destination.scrollIntoView({ behavior: "smooth" });
 });
 matchMedia("(max-width: 720px)").addEventListener("change", () => setMenu(false));
 
 const hero = $(".hero");
-const heroTabs = $$(".hero-tab");
+const heroTabGroup = $(".hero-tabs");
+const heroTabs = $$(".hero-tab", heroTabGroup);
 const heroPanels = $$("[data-slide-panel]");
 const heroImages = $$(".hero-image");
 const pauseButton = $(".hero-pause");
+const slideDuration = 3000;
+const imageAnimations = [];
 let activeSlide = 0;
 let carouselTimer;
-let heroIntro;
+let heroIntro = [];
+let slideProgress;
 let heroVisible = true;
-let pointerInHero = false;
+let pointerInTabs = false;
 let autoplay = !reducedMotion.matches;
 
-function playHeroIntro(panel) {
-  if (!motion || reducedMotion.matches) return;
+function playHeroIntro() {
+  if (reducedMotion.matches) return;
 
-  heroIntro?.progress(1).kill();
-  heroIntro = motion.timeline({ defaults: { ease: "power3.out", clearProps: "transform,opacity" } });
-  heroIntro
-    .from($$(".line-mask > span", panel), { yPercent: 117, duration: .85, stagger: .11 })
-    .from($$(".hero-eyebrow, .hero-description, .button", panel), { y: 14, opacity: 0, duration: .61, stagger: .09 }, .13);
+  imageAnimations[activeSlide]?.cancel();
+  imageAnimations[activeSlide] = heroImages[activeSlide].animate(
+    [{ transform: "scale(1.01)" }, { transform: "scale(1.1)" }],
+    { duration: slideDuration, fill: "forwards" }
+  );
+
+  const panel = heroPanels[activeSlide];
+  heroIntro.forEach((animation) => animation.cancel());
+  heroIntro = [
+    ...$$(".line-mask > span", panel).map((line, index) => line.animate(
+      [{ transform: "translateY(117%)" }, { transform: "translateY(0)" }],
+      { duration: 560, delay: index * 70, easing: "cubic-bezier(.2,.7,.25,1)", fill: "backwards" }
+    )),
+    ...$$(".hero-eyebrow, .hero-description, .button", panel).map((element, index) => element.animate(
+      [{ transform: "translateY(12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
+      { duration: 410, delay: 100 + index * 65, easing: "ease-out", fill: "backwards" }
+    ))
+  ];
 }
 
 function scheduleSlide() {
   clearTimeout(carouselTimer);
-  if (!autoplay || !heroVisible || pointerInHero || document.hidden || hero.contains(document.activeElement)) return;
-  carouselTimer = setTimeout(() => selectSlide((activeSlide + 1) % heroPanels.length), 8500);
+  slideProgress?.cancel();
+  const focus = document.activeElement;
+  const keyboardFocus = hero.contains(focus) && focus !== pauseButton && focus.matches(":focus-visible");
+  if (!autoplay || !heroVisible || pointerInTabs || document.hidden || keyboardFocus) return;
+
+  if (!reducedMotion.matches) {
+    slideProgress = $(".hero-tab-progress", heroTabs[activeSlide]).animate(
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: slideDuration, fill: "forwards" }
+    );
+  }
+  carouselTimer = setTimeout(() => selectSlide((activeSlide + 1) % heroPanels.length), slideDuration);
 }
 
 function selectSlide(nextSlide) {
@@ -73,7 +112,7 @@ function selectSlide(nextSlide) {
       if (selected) heroTabs[index].setAttribute("aria-current", "true");
       else heroTabs[index].removeAttribute("aria-current");
     });
-    playHeroIntro(heroPanels[activeSlide]);
+    playHeroIntro();
   }
   scheduleSlide();
 }
@@ -85,7 +124,7 @@ function updatePauseButton() {
 }
 
 heroTabs.forEach((tab, index) => tab.addEventListener("click", () => selectSlide(index)));
-$(".hero-tabs").addEventListener("keydown", (event) => {
+heroTabGroup.addEventListener("keydown", (event) => {
   const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
   if (!direction) return;
   event.preventDefault();
@@ -97,12 +136,13 @@ pauseButton.addEventListener("click", () => {
   autoplay = !autoplay;
   updatePauseButton();
 });
-hero.addEventListener("pointerenter", (event) => {
-  if (event.pointerType === "mouse") pointerInHero = true;
+heroTabGroup.addEventListener("pointerenter", (event) => {
+  if (event.pointerType !== "mouse") return;
+  pointerInTabs = true;
   scheduleSlide();
 });
-hero.addEventListener("pointerleave", () => {
-  pointerInHero = false;
+heroTabGroup.addEventListener("pointerleave", () => {
+  pointerInTabs = false;
   scheduleSlide();
 });
 hero.addEventListener("focusin", scheduleSlide);
@@ -111,16 +151,17 @@ document.addEventListener("visibilitychange", scheduleSlide);
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) {
     autoplay = false;
-    heroIntro?.progress(1).kill();
+    heroIntro.forEach((animation) => animation.cancel());
+    imageAnimations.forEach((animation) => animation.cancel());
   }
   updatePauseButton();
 });
 new IntersectionObserver(([entry]) => {
-  heroVisible = entry.isIntersecting;
+  heroVisible = entry.intersectionRatio >= .25;
   scheduleSlide();
 }, { threshold: .25 }).observe(hero);
 updatePauseButton();
-playHeroIntro(heroPanels[0]);
+playHeroIntro();
 
 const filterButtons = $$(".filters button");
 const robotCards = $$(".robotics .product-card");
@@ -286,50 +327,64 @@ if (motion && scrollMotion) {
       scrollTrigger: { trigger: element, start: "top 92%", once: true }
     }));
 
-    $$(".catalog-grid").forEach((grid) => motion.from($$(".card-image", grid), {
-      y: 16, opacity: .42, duration: .7, stagger: .075, ease: "power2.out",
-      scrollTrigger: { trigger: grid, start: "top 88%", once: true }
-    }));
+    $$(".catalog-grid").forEach((grid) => $$(".card-image", grid).forEach((image, index) => motion.from(image, {
+      y: 32, scale: .96, opacity: .6, duration: .69, delay: (index % 3) * .07, ease: "power2.out",
+      scrollTrigger: { trigger: image.parentElement, start: "top 91%", once: true }
+    })));
 
     motion.to(".hero-visual", {
       yPercent: 14, ease: "none",
       scrollTrigger: { trigger: hero, start: "top top+=60", end: "bottom top", scrub: .55 }
     });
-    motion.fromTo(".tech-visual img", { scale: 1.13, yPercent: -4 }, {
-      scale: 1.05, yPercent: 4, ease: "none",
-      scrollTrigger: { trigger: ".technology", start: "top bottom", end: "bottom top", scrub: .65 }
+
+    $$(".approach-panel").forEach((panel) => {
+      motion.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: { trigger: panel, start: "top 95%", end: "top 39%", scrub: .43 }
+      })
+        .fromTo($(".approach-image", panel), { scale: .88, y: 58, opacity: .45 }, { scale: 1, y: 0, opacity: 1, duration: 1 })
+        .fromTo($(".approach-caption", panel), { y: 25, opacity: .4 }, { y: 0, opacity: 1, duration: .55 }, .45);
     });
+
     motion.fromTo(".contact-visual img", { scale: 1.12, yPercent: -3 }, {
       scale: 1.03, yPercent: 2, ease: "none",
       scrollTrigger: { trigger: ".contact", start: "top bottom", end: "bottom bottom", scrub: .55 }
     });
-  });
-
-  media.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-    const approach = $(".approach");
-    const viewport = $(".approach-viewport");
-    const track = $(".approach-grid");
-    approach.classList.add("is-horizontal");
-
-    motion.fromTo(".tech-visual", { clipPath: "inset(9% 5% 9% 5%)" }, {
-      clipPath: "inset(0% 0% 0% 0%)", ease: "none",
-      scrollTrigger: { trigger: ".technology", start: "top 85%", end: "top 22%", scrub: .6 }
-    });
-    motion.to(track, {
-      x: () => viewport.clientWidth - track.scrollWidth,
-      ease: "none",
-      scrollTrigger: {
-        trigger: approach, start: () => "top top+=" + header.offsetHeight, end: () => "+=" + Math.max(310, track.scrollWidth - viewport.clientWidth),
-        pin: true, scrub: .6, invalidateOnRefresh: true
-      }
-    });
-    motion.fromTo(".about-visual img", { scale: 1.15 }, {
-      scale: 1, ease: "none",
+    motion.fromTo(".about-visual img", { scale: 1 }, {
+      scale: 1.1, ease: "none",
       scrollTrigger: { trigger: ".about-visual", start: "top bottom", end: "bottom 42%", scrub: .5 }
     });
-
-    return () => approach.classList.remove("is-horizontal");
   });
 
+  media.add({
+    desktop: "(min-width: 721px)",
+    mobile: "(max-width: 720px)",
+    animate: "(prefers-reduced-motion: no-preference)"
+  }, ({ conditions }) => {
+    if (!conditions.animate) return;
+    const technology = $(".technology");
+    const stage = $(".technology-stage", technology);
+    technology.classList.toggle("has-sticky-stage", conditions.desktop);
+    const initialCrop = conditions.desktop ? "inset(17% 9% 17% 45%)" : "inset(8% 15% 48% 15%)";
+    const trigger = conditions.desktop
+      ? {
+        trigger: technology, start: () => "top top+=" + header.offsetHeight,
+        end: () => "+=" + (technology.offsetHeight - stage.offsetHeight), scrub: .55
+      }
+      : { trigger: technology, start: "top 92%", end: "top 19%", scrub: .55 };
+
+    motion.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: trigger
+    })
+      .fromTo(".tech-visual", { clipPath: initialCrop }, { clipPath: "inset(0% 0% 0% 0%)" }, 0)
+      .fromTo(".tech-visual img", { scale: 1 }, { scale: 1.08 }, 0)
+      .fromTo(".tech-content", { scale: .76, y: 35, opacity: .68, transformOrigin: "left center" },
+        { scale: 1, y: 0, opacity: 1 }, 0);
+
+    return () => technology.classList.remove("has-sticky-stage");
+  });
+
+  scrollMotion.sort();
   document.fonts.ready.then(() => scrollMotion.refresh());
 }
