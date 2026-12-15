@@ -13,6 +13,7 @@ function setIcon(container, id) {
 const menu = $(".site-nav");
 const menuToggle = $(".menu-toggle");
 const menuGroups = $$(".nav-group", menu);
+const desktopNavigation = matchMedia("(min-width: 821px)");
 
 function setMenu(open) {
   menu.classList.toggle("is-open", open);
@@ -23,6 +24,26 @@ function setMenu(open) {
 }
 
 menuToggle.addEventListener("click", () => setMenu(!menu.classList.contains("is-open")));
+menuGroups.forEach((group) => {
+  let closeTimer;
+
+  group.addEventListener("pointerenter", (event) => {
+    if (!desktopNavigation.matches || event.pointerType !== "mouse") return;
+    clearTimeout(closeTimer);
+    group.open = true;
+  });
+
+  group.addEventListener("pointerleave", (event) => {
+    if (!desktopNavigation.matches || event.pointerType !== "mouse") return;
+    closeTimer = setTimeout(() => {
+      if (desktopNavigation.matches && !group.matches(":hover") && !$(":focus-visible", group)) group.open = false;
+    }, 150);
+  });
+
+  $("summary", group).addEventListener("click", (event) => {
+    if (desktopNavigation.matches && event.pointerType === "mouse" && group.open) event.preventDefault();
+  });
+});
 menu.addEventListener("click", (event) => {
   if (event.target.closest("a")) setMenu(false);
 });
@@ -57,7 +78,7 @@ document.addEventListener("click", (event) => {
   destination.focus({ preventScroll: true });
   destination.scrollIntoView({ behavior: "smooth" });
 });
-matchMedia("(max-width: 820px)").addEventListener("change", () => setMenu(false));
+desktopNavigation.addEventListener("change", () => setMenu(false));
 
 $$("[data-tab-list]").forEach((list) => {
   const tabs = $$('[role="tab"]', list);

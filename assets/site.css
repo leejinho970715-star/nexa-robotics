@@ -63,6 +63,13 @@ button { cursor: pointer; }
 .nav-submenu { position: absolute; left: 50%; top: 100%; min-width: max(166px, 100%); transform: translateX(-50%); display: grid; padding: 6px; border: 1px solid var(--line); background: #fff; box-shadow: 0 12px 28px #17181a16; }
 .nav-submenu a { padding: 11px 12px; font-size: 14px; white-space: nowrap; font-weight: 650; }
 .nav-submenu a:is(:hover, [aria-current]) { color: var(--orange-ink); background: #fff3ed; }
+@media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
+  .nav-group[open] .nav-submenu { animation: nav-submenu-in .22s ease-out both; }
+}
+@keyframes nav-submenu-in {
+  from { opacity: 0; transform: translate(-50%, -7px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
 .header-contact { justify-self: end; display: flex; gap: 12px; align-items: center; padding: 10px 13px; border: 1px solid var(--line); font-size: 14px; font-weight: 720; transition: background .2s, border-color .2s; }
 .header-contact:hover { background: #fff3ed; border-color: var(--orange); }
 .header-contact .icon, .nav-mobile-contact .icon { width: 17px; height: 17px; color: var(--orange-ink); }
