@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 149 44" role="img" aria-label="NEXA ROBOTICS">
+  <path fill="#ff561c" d="M2 7h10l14 17V7h9v30h-9L11 20v17H2zm36 0h6v6h-6z"/>
+  <path fill="#151619" transform="translate(10 0) scale(.75)" d="M55 8h6l14 20V8h6v30h-6L61 18v20h-6zm34 0h23v6H95v6h15v6H95v6h17v6H89zm28 0h8l7 10 7-10h7l-10 14 11 16h-8l-7-11-8 11h-7l11-16zm44 0h6l14 30h-7l-3-7h-14l-3 7h-7zm-2 17h10l-5-11z"/>
+  <text x="51" y="39" fill="#151619" font-size="8" font-weight="800" font-family="Arial,sans-serif" letter-spacing="4.45">ROBOTICS</text>
+</svg>
