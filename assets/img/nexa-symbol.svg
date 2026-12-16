@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">NEXA ROBOTICS</title>
+  <path fill="#17181a" d="M4 4h44l12 12v44H16L4 48z"/>
+  <path fill="#f5f5f4" d="m15 23 8-8 11 11-6 6-5-5v15l-8 8z"/>
+  <path fill="#ff561c" d="m49 41-8 8-11-11 6-6 5 5V22l8-8z"/>
+</svg>
