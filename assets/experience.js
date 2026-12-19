@@ -26,6 +26,9 @@ const ease = (t) => t * t * t * (10 + t * (-15 + t * 6));
 const canvas = $("#scene-canvas");
 const viewport = $("#viewport");
 const select = $("#scenario");
+const runButton = $("#run");
+const runLabel = runButton.querySelector("span");
+const runIcon = runButton.querySelector("use");
 const controlsPanel = $("#simulation-controls");
 const directionPad = $(".direction-pad");
 const altitude = $("#altitude");
@@ -205,7 +208,7 @@ function syncControls() {
   $("#edit-routine-link").hidden = robot !== "fleet";
   editor?.show(id === "custom");
   syncPlacement();
-  $("#scan").textContent = ["arm", "dog", "rover"].includes(robot) ? "가까운 설비 점검" : "현재 지점 작업 실행";
+  $("#scan span").textContent = ["arm", "dog", "rover"].includes(robot) ? "가까운 설비 점검" : "현재 지점 작업 실행";
   placeDriveControls();
   $("#manual-hint").hidden = !manual;
   $("#manual-hint").textContent = robot === "arm"
@@ -592,8 +595,12 @@ function updateReadouts() {
   $("#phase").textContent = stageText;
   $("#elapsed").textContent = minutes + ":" + seconds;
   $("#progress").textContent = progress;
-  $("#run").innerHTML = running ? '일시정지 <span aria-hidden="true">Ⅱ</span>' : elapsed ? '계속 <span aria-hidden="true">▸</span>' : '시작 <span aria-hidden="true">▸</span>';
-  $("#run").disabled = finished || Boolean(stalled);
+  const label = running ? "일시정지" : elapsed ? "계속" : "시작";
+  if (runLabel.textContent !== label) {
+    runLabel.textContent = label;
+    runIcon.setAttribute("href", running ? "#i-pause" : "#i-play");
+  }
+  runButton.disabled = finished || Boolean(stalled);
   $("#step").disabled = running || finished || Boolean(stalled);
 }
 

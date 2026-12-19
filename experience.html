@@ -3,23 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f5f3">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="넥사 로보틱스의 3D 시뮬레이터에서 6가지 로봇을 조작하고 나만의 협업 공정을 실행해 보세요.">
   <title>제품 체험 | NEXA ROBOTICS</title>
   <link rel="icon" href="./assets/img/nexa-symbol.svg" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="./assets/site.css?v=11">
-  <link rel="stylesheet" href="./assets/experience.css?v=5">
+  <link rel="stylesheet" href="./assets/site.css?v=12">
+  <link rel="stylesheet" href="./assets/experience.css?v=6">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js"}}</script>
-  <script type="module" src="./assets/experience.js?v=6"></script>
+  <script type="module" src="./assets/experience.js?v=7"></script>
 </head>
 <body class="experience">
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></symbol>
+  </svg>
   <header class="lab-header">
     <div class="lab-header-inner">
       <a class="brand" href="./index.html" aria-label="NEXA ROBOTICS 홈">
         <img src="./assets/img/nexa-symbol.svg" width="64" height="64" alt="">
         <span class="brand-wordmark" lang="en"><span class="brand-name">NEXA</span><span class="brand-descriptor">ROBOTICS</span></span>
       </a>
-      <a class="lab-back" href="./index.html#robotics"><span aria-hidden="true">←</span> 제품 목록</a>
+      <a class="lab-back tab-button" href="./index.html#robotics"><span aria-hidden="true">←</span> 제품 목록</a>
     </div>
   </header>
   <main class="lab-shell">
@@ -31,13 +37,13 @@
       </div>
     </div>
     <div class="robot-picker" role="group" aria-label="제품 및 협업 시뮬레이터 선택">
-      <button type="button" data-robot="humanoid" aria-pressed="false">휴머노이드</button>
-      <button type="button" data-robot="dog" aria-pressed="false">사족보행 로봇</button>
-      <button type="button" data-robot="arm" aria-pressed="true">협동로봇</button>
-      <button type="button" data-robot="amr" aria-pressed="false">자율이동로봇</button>
-      <button type="button" data-robot="drone" aria-pressed="false">산업용 드론</button>
-      <button type="button" data-robot="rover" aria-pressed="false">궤도형 점검 로버</button>
-      <button type="button" data-robot="fleet" aria-pressed="false">협업 시뮬레이터</button>
+      <button type="button" class="tab-button" data-robot="humanoid" aria-pressed="false">휴머노이드</button>
+      <button type="button" class="tab-button" data-robot="dog" aria-pressed="false">사족보행 로봇</button>
+      <button type="button" class="tab-button" data-robot="arm" aria-pressed="true">협동로봇</button>
+      <button type="button" class="tab-button" data-robot="amr" aria-pressed="false">자율이동로봇</button>
+      <button type="button" class="tab-button" data-robot="drone" aria-pressed="false">산업용 드론</button>
+      <button type="button" class="tab-button" data-robot="rover" aria-pressed="false">궤도형 점검 로버</button>
+      <button type="button" class="tab-button" data-robot="fleet" aria-pressed="false">협업 시뮬레이터</button>
     </div>
 
     <div class="lab-workspace" id="lab-workspace">
@@ -46,25 +52,25 @@
           <div class="stage-title"><span aria-hidden="true"></span><strong id="stage-title">생산 셀</strong></div>
           <div class="stage-actions">
             <div class="camera-picker" role="group" aria-label="카메라 시점">
-              <button type="button" data-view="orbit" aria-pressed="true">기본 시점</button>
-              <button type="button" data-view="top" aria-pressed="false">위에서 보기</button>
-              <button type="button" data-view="follow" aria-pressed="false" hidden>로봇 추적</button>
+              <button type="button" class="tab-button" data-view="orbit" aria-pressed="true">기본 시점</button>
+              <button type="button" class="tab-button" data-view="top" aria-pressed="false">위에서 보기</button>
+              <button type="button" class="tab-button" data-view="follow" aria-pressed="false" hidden>로봇 추적</button>
             </div>
-            <button type="button" id="simulator-sound" aria-label="시뮬레이션 소리" aria-pressed="true">
+            <button type="button" id="simulator-sound" class="tab-button" aria-label="시뮬레이션 소리" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3z"/><path class="sound-waves" d="M16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/><path class="sound-muted" d="m16 10 5 5m0-5-5 5"/></svg>
               <span>소리</span>
             </button>
-            <button type="button" id="fullscreen" aria-pressed="false">
+            <button type="button" id="fullscreen" class="tab-button" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
               <span>전체보기</span>
             </button>
           </div>
         </div>
         <div class="placement-bar" id="placement-bar" hidden>
-          <button type="button" id="toggle-placement" aria-pressed="false">3D 배치 편집</button>
+          <button type="button" id="toggle-placement" class="tab-button" aria-pressed="false">3D 배치 편집</button>
           <div id="placement-tools" role="group" aria-label="배치 도구" hidden>
-            <button type="button" data-placement="move" aria-pressed="true">이동</button>
-            <button type="button" data-placement="rotate" aria-pressed="false">회전</button>
+            <button type="button" class="tab-button" data-placement="move" aria-pressed="true">이동</button>
+            <button type="button" class="tab-button" data-placement="rotate" aria-pressed="false">회전</button>
           </div>
           <span class="placement-selection" id="placement-selection" hidden></span>
         </div>
@@ -85,23 +91,23 @@
       <aside class="lab-console" aria-labelledby="console-title">
         <h2 id="console-title">제어 패널</h2>
         <label class="scenario-label" for="scenario">시나리오</label>
-        <select id="scenario">
+        <select id="scenario" class="form-field">
           <option value="sort">부품 이송·분류</option>
           <option value="assembly">정밀 조립</option>
           <option value="vision">비전 검사</option>
         </select>
-        <a class="edit-routine-link" id="edit-routine-link" href="#lab-workspace" hidden>나만의 공정 편집 <span aria-hidden="true">↗</span></a>
+        <a class="edit-routine-link button button-compact" id="edit-routine-link" href="#lab-workspace" hidden>나만의 공정 편집 <svg class="icon" aria-hidden="true"><use href="#i-up-right"/></svg></a>
         <fieldset id="simulation-controls" aria-label="로봇 제어" disabled>
           <div class="mode-picker" id="mode-picker" role="group" aria-label="운전 모드">
-            <button type="button" data-mode="auto" aria-pressed="true">자동 운전</button>
-            <button type="button" data-mode="manual" aria-pressed="false">직접 조작</button>
+            <button type="button" class="tab-button" data-mode="auto" aria-pressed="true">자동 운전</button>
+            <button type="button" class="tab-button" data-mode="manual" aria-pressed="false">직접 조작</button>
           </div>
           <div id="auto-controls">
             <label class="speed-label" for="speed">실행 속도 <output id="speed-value" for="speed">1.0×</output></label>
             <input id="speed" type="range" min=".5" max="2" step=".25" value="1">
             <div class="auto-buttons">
-              <button type="button" id="run">시작 <span aria-hidden="true">▸</span></button>
-              <button type="button" id="step" title="한 단계만 실행">한 단계</button>
+              <button type="button" id="run" class="button button-compact"><span>시작</span><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+              <button type="button" id="step" class="tab-button" title="한 단계만 실행">한 단계</button>
             </div>
           </div>
           <div id="arm-controls" class="jog-controls" hidden>
@@ -112,24 +118,24 @@
             <label for="jog-lift">툴 높이 <output id="lift-value"></output></label>
             <input id="jog-lift" type="range" min="1.03" max="3.38" step=".02" value="2.7">
             <div class="manual-actions">
-              <button type="button" id="grip" aria-pressed="false">그리퍼 닫기</button>
-              <button type="button" id="align">부품 위로 이동</button>
+              <button type="button" id="grip" class="tab-button" aria-pressed="false">그리퍼 닫기</button>
+              <button type="button" id="align" class="tab-button">부품 위로 이동</button>
             </div>
           </div>
           <div id="dog-controls" hidden>
             <div class="direction-pad" role="group" aria-label="사족보행 로봇 조작">
-              <button type="button" data-drive="forward" aria-label="전진">↑</button>
-              <button type="button" data-drive="left" aria-label="왼쪽 회전">↶</button>
-              <button type="button" data-drive="back" aria-label="후진">↓</button>
-              <button type="button" data-drive="right" aria-label="오른쪽 회전">↷</button>
+              <button type="button" class="control-button" data-drive="forward" aria-label="전진">↑</button>
+              <button type="button" class="control-button" data-drive="left" aria-label="왼쪽 회전">↶</button>
+              <button type="button" class="control-button" data-drive="back" aria-label="후진">↓</button>
+              <button type="button" class="control-button" data-drive="right" aria-label="오른쪽 회전">↷</button>
             </div>
             <div class="altitude-control" id="altitude-control" hidden>
               <label for="altitude">비행 높이 <output id="altitude-value" for="altitude">0.36 m</output></label>
               <input id="altitude" type="range" min=".36" max="4.2" step=".01" value=".36">
             </div>
-            <button type="button" id="scan">가까운 설비 점검</button>
+            <button type="button" id="scan" class="button button-compact"><span>가까운 설비 점검</span><svg class="icon" aria-hidden="true"><use href="#i-up-right"/></svg></button>
           </div>
-          <button type="button" id="reset">초기화 <span aria-hidden="true">↺</span></button>
+          <button type="button" id="reset" class="tab-button">초기화 <span aria-hidden="true">↺</span></button>
         </fieldset>
         <div class="lab-instructions">
           <strong id="scenario-title">부품 이송·분류</strong>
@@ -145,40 +151,40 @@
           <h2 id="editor-title" tabindex="-1">나만의 공정 편집</h2>
           <p>3D 화면에서 로봇을 드래그해 시작 위치와 방향을 정하세요. 로봇별 작업은 목록의 위에서 아래로 실행됩니다.</p>
         </div>
-        <button type="button" id="restore-template">예제 불러오기</button>
+        <button type="button" id="restore-template" class="tab-button">예제 불러오기</button>
       </div>
       <div class="editor-grid">
         <div class="editor-layout">
           <h3>로봇 배치</h3>
-          <a class="editor-stage-link" id="edit-in-scene" href="#lab-workspace">3D 화면에서 배치 편집 <span aria-hidden="true">↑</span></a>
+          <a class="editor-stage-link tab-button" id="edit-in-scene" href="#lab-workspace">3D 화면에서 배치 편집 <svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a>
           <div class="editor-roster">
             <label for="active-worker">편집할 로봇</label>
-            <select id="active-worker"></select>
+            <select id="active-worker" class="form-field"></select>
             <label for="new-worker">추가할 제품</label>
             <div class="editor-inline">
-              <select id="new-worker"></select>
-              <button type="button" id="add-worker">로봇 추가</button>
+              <select id="new-worker" class="form-field"></select>
+              <button type="button" id="add-worker" class="tab-button">로봇 추가</button>
             </div>
           </div>
           <div class="editor-position">
-            <label>X 좌표 (m) <input id="worker-x" type="number" min="-5.5" max="5.5" step=".1"></label>
-            <label>Z 좌표 (m) <input id="worker-z" type="number" min="-4" max="4" step=".1"></label>
-            <label>방향 (°) <input id="worker-heading" type="number" min="-180" max="180" step="1"></label>
-            <button type="button" id="remove-worker">로봇 삭제</button>
+            <label>X 좌표 (m) <input id="worker-x" class="form-field" type="number" min="-5.5" max="5.5" step=".1"></label>
+            <label>Z 좌표 (m) <input id="worker-z" class="form-field" type="number" min="-4" max="4" step=".1"></label>
+            <label>방향 (°) <input id="worker-heading" class="form-field" type="number" min="-180" max="180" step="1"></label>
+            <button type="button" id="remove-worker" class="tab-button">로봇 삭제</button>
           </div>
           <ul class="editor-stations" id="editor-stations" aria-label="공정 작업대"></ul>
         </div>
         <div class="editor-plan">
           <h3>작업 순서</h3>
           <ol id="worker-tasks" class="worker-tasks" aria-label="선택 로봇의 작업 순서"></ol>
-          <button type="button" id="add-task">작업 추가 <span aria-hidden="true">＋</span></button>
+          <button type="button" id="add-task" class="tab-button">작업 추가 <span aria-hidden="true">＋</span></button>
         </div>
       </div>
       <div class="editor-bottom">
         <p id="editor-feedback" role="status"></p>
         <div class="editor-apply">
-          <button type="button" id="preview-routine">배치 저장</button>
-          <button type="button" id="run-routine">적용하고 실행 <span aria-hidden="true">▸</span></button>
+          <button type="button" id="preview-routine" class="tab-button">배치 저장</button>
+          <button type="button" id="run-routine" class="button button-compact">적용하고 실행 <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
         </div>
       </div>
     </section>

@@ -315,7 +315,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .inquiry-dialog .dialog-inner { display: block; }
 #inquiry-form { display: grid; gap: 14px; margin-top: 18px; }
 #inquiry-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
-#inquiry-form input, #inquiry-form select, #inquiry-form textarea { width: 100%; border: 1px solid #c7c8c9; color: var(--ink); padding: 10px 11px; background: #fff; border-radius: 0; font-size: 16px; }
+.form-field { width: 100%; min-width: 0; border: 1px solid #c7c8c9; color: var(--ink); padding: 10px 11px; background: #fff; border-radius: 0; font-size: 16px; }
 #inquiry-form textarea { resize: vertical; }
 .inquiry-status:empty { display: none; }
 .inquiry-status { font-size: 14px; }

@@ -69,6 +69,7 @@ export function openRoutineEditor(initial, handlers) {
     number.className = "task-index";
     number.textContent = String(index + 1);
     const action = document.createElement("select");
+    action.className = "form-field";
     action.setAttribute("aria-label", (index + 1) + "번 작업 유형");
     action.replaceChildren(...routineRobots[worker.type].actions.map((key) => option(actions[key], key, step.action)));
     action.addEventListener("change", () => {
@@ -83,6 +84,7 @@ export function openRoutineEditor(initial, handlers) {
       const label = document.createElement("label");
       label.textContent = name + " ";
       const input = document.createElement("input");
+      input.className = "form-field";
       input.type = "number";
       input.min = min;
       input.max = max;
@@ -95,6 +97,7 @@ export function openRoutineEditor(initial, handlers) {
     };
     if (usesStation(step.action)) {
       const station = document.createElement("select");
+      station.className = "form-field";
       station.setAttribute("aria-label", (index + 1) + "번 대상 위치");
       station.replaceChildren(...eligibleStations(step.action).map(([key, spec]) => option(spec.name, key, step.station)));
       station.addEventListener("change", () => { step.station = station.value; pending(); });
@@ -106,6 +109,7 @@ export function openRoutineEditor(initial, handlers) {
     for (const [symbol, label, offset] of [["↑", "위로 이동", -1], ["↓", "아래로 이동", 1], ["×", "삭제", 0]]) {
       const button = document.createElement("button");
       button.type = "button";
+      button.className = "control-button";
       button.textContent = symbol;
       button.setAttribute("aria-label", (index + 1) + "번 작업 " + label);
       const destination = index + offset;

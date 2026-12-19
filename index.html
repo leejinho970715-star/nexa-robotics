@@ -22,7 +22,7 @@
   <link rel="preload" href="./assets/img/hero.webp" as="image" fetchpriority="high">
   <link rel="preload" href="./assets/vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/vendor/swiper/swiper-bundle.min.css">
-  <link rel="stylesheet" href="./assets/site.css?v=11">
+  <link rel="stylesheet" href="./assets/site.css?v=12">
   <script defer src="./assets/vendor/gsap.min.js"></script>
   <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
   <script defer src="./assets/vendor/swiper/swiper-bundle.min.js"></script>
@@ -501,9 +501,9 @@
         <h2 id="inquiry-dialog-title">프로젝트 문의서</h2>
         <p>작성한 문의서를 텍스트 파일로 저장할 수 있습니다.</p>
         <form id="inquiry-form">
-          <label>프로젝트 분야<select name="area" required><option value="">분야 선택</option><optgroup label="피지컬 AI"><option value="h1">휴머노이드</option><option value="q4">사족보행 로봇</option><option value="c6">협동로봇</option><option value="m1">자율이동로봇</option><option value="a4">산업용 드론</option><option value="t2">궤도형 점검 로버</option></optgroup><optgroup label="소프트웨어 AI"><option value="private">사내 전용 AI</option><option value="chatbot">AI 챗봇</option><option value="crawler">데이터 크롤러봇</option></optgroup><option value="other">기타·복합 프로젝트</option></select></label>
-          <label>회사 또는 팀<input name="organization" type="text" autocomplete="organization" maxlength="120" required></label>
-          <label>자동화할 작업과 현장 조건<textarea name="details" rows="4" maxlength="3000" required></textarea></label>
+          <label>프로젝트 분야<select class="form-field" name="area" required><option value="">분야 선택</option><optgroup label="피지컬 AI"><option value="h1">휴머노이드</option><option value="q4">사족보행 로봇</option><option value="c6">협동로봇</option><option value="m1">자율이동로봇</option><option value="a4">산업용 드론</option><option value="t2">궤도형 점검 로버</option></optgroup><optgroup label="소프트웨어 AI"><option value="private">사내 전용 AI</option><option value="chatbot">AI 챗봇</option><option value="crawler">데이터 크롤러봇</option></optgroup><option value="other">기타·복합 프로젝트</option></select></label>
+          <label>회사 또는 팀<input class="form-field" name="organization" type="text" autocomplete="organization" maxlength="120" required></label>
+          <label>자동화할 작업과 현장 조건<textarea class="form-field" name="details" rows="4" maxlength="3000" required></textarea></label>
           <button class="button" type="submit">문의서 다운로드 <svg class="icon"><use href="#i-down"/></svg></button>
           <p class="inquiry-status" role="status"></p>
         </form>
