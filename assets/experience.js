@@ -608,7 +608,7 @@ function updateAudio(beforeArm, dt) {
   if (robot === "fleet") {
     audio.update(kit.workers.map((worker) => ({
       type: worker.type,
-      amount: worker.type === "arm" ? (worker.job?.actions?.[worker.job.index]?.pose ? .62 : 0)
+      amount: worker.type === "arm" ? (worker.job?.actions?.[worker.job.index]?.pose && !worker.status.includes("대기") ? .62 : 0)
         : !worker.status.includes("완료") && worker.status !== "작업 대기" ? movementLevel(worker.type, worker.state) : 0
     })));
   } else if (robot === "arm") {

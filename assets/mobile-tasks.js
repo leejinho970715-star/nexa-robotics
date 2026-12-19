@@ -13,7 +13,7 @@ export const mobileScenarios = {
 
 export const fleetScenarios = {
   line: { robot: "fleet", title: "협동로봇 3대 생산 라인", stage: "다중 로봇 생산 라인", goals: 4, description: "공급·검사·포장 로봇이 버퍼를 공유합니다. 부품이 도착하면 다음 로봇이 집어 가고, 버퍼가 차면 이전 단계가 대기합니다." },
-  mixed: { robot: "fleet", title: "이기종 로봇 공정 협업", stage: "이기종 로봇 운영 구역", goals: 5, description: "자율이동로봇의 도착을 확인한 협동로봇 팔이 부품을 넘깁니다. 휴머노이드가 부품을 인수하는 동안 드론과 사족보행 로봇은 각자의 점검 경로를 수행합니다." }
+  mixed: { robot: "fleet", title: "이기종 로봇 공정 협업", stage: "이기종 로봇 운영 구역", goals: 5, description: "운반 로봇과 사족보행 로봇이 공유 통로에서 차례로 이동합니다. 협동로봇과 휴머노이드는 부품을 인계하고, 드론은 고소 설비를 점검합니다." }
 };
 
 const damp = THREE.MathUtils.damp;
@@ -21,6 +21,10 @@ const clamp = THREE.MathUtils.clamp;
 const angleGap = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const routesByState = new WeakMap();
 const openSpace = () => true;
+
+export function clearMobileRoute(state) {
+  routesByState.delete(state);
+}
 
 export function mobileState(x, z, height = 0) {
   return { x, z, height, yaw: 0, velocity: 0, turning: 0, working: false, clock: 0 };
@@ -40,8 +44,8 @@ export function navigateMobile(state, target, dt, limit, topSpeed = 1.45, space)
   if (space && distanceToTarget > .18) {
     const key = [target.x, target.z, height].join("/");
     let route = routesByState.get(state);
-    if (route?.key !== key || route.retry > .5) {
-      route = { key, points: space.path(state, target, requestedHeight, limit), retry: 0 };
+    if (route?.key !== key || route.space !== space || route.retry > .5) {
+      route = { key, space, points: space.path(state, target, requestedHeight, limit), retry: 0 };
       routesByState.set(state, route);
     }
     if (route.points?.length > 1 && Math.hypot(route.points[0].x - state.x, route.points[0].z - state.z) < .09) route.points.shift();
@@ -69,13 +73,12 @@ export function driveMobile(state, velocity, turning, height, dt, limit = 4.6, c
   state.velocity = damp(state.velocity, velocity, 7, dt);
   state.turning = damp(state.turning, turning, 10, dt);
   state.blocked = false;
-  const altitude = damp(state.height, height, 3.2, dt);
-  if (clear(state.x, state.z, state.yaw, altitude)) {
-    state.height = altitude;
-  } else if (Math.abs(altitude - state.height) > .001) state.blocked = true;
-
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(state.velocity) * dt / .045, Math.abs(state.turning) * dt / .055)));
+  const climb = damp(state.height, height, 3.2, dt) - state.height;
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(climb) / .055, Math.abs(state.velocity) * dt / .045, Math.abs(state.turning) * dt / .055)));
   for (let i = 0; i < steps; i++) {
+    const altitude = state.height + climb / steps;
+    if (clear(state.x, state.z, state.yaw, altitude)) state.height = altitude;
+    else if (Math.abs(climb) > .001) state.blocked = true;
     const yaw = state.yaw + state.turning * dt / steps;
     if (clear(state.x, state.z, yaw, state.height)) state.yaw = yaw;
     else { state.turning = 0; state.blocked = true; }

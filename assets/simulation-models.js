@@ -126,15 +126,29 @@ export function makeArm(parent) {
   let opening = .245;
   const tool = new THREE.Vector3();
 
+  function joints(reach, y) {
+    const vertical = y + toolLength - shoulderY;
+    const distance = Math.hypot(reach, vertical);
+    const limited = Math.min(distance, first + second - .012);
+    const r = reach * limited / distance, v = vertical * limited / distance;
+    const bend = -Math.acos(THREE.MathUtils.clamp((r * r + v * v - first ** 2 - second ** 2) / (2 * first * second), -1, 1));
+    const lift = Math.atan2(v, r) - Math.atan2(second * Math.sin(bend), first + second * Math.cos(bend));
+    return { r, v, bend, lift };
+  }
+
   return {
     tool,
+    links(reach, y) {
+      const { r, v, lift } = joints(reach, y);
+      return [
+        [0, shoulderY],
+        [first * Math.cos(lift), shoulderY + first * Math.sin(lift)],
+        [r, shoulderY + v],
+        [r, shoulderY + v - toolLength]
+      ];
+    },
     pose(reach, y, yaw, gripping, dt = 0) {
-      const vertical = y + toolLength - shoulderY;
-      const distance = Math.hypot(reach, vertical);
-      const limited = Math.min(distance, first + second - .012);
-      const r = reach * limited / distance, v = vertical * limited / distance;
-      const bend = -Math.acos(THREE.MathUtils.clamp((r * r + v * v - first ** 2 - second ** 2) / (2 * first * second), -1, 1));
-      const lift = Math.atan2(v, r) - Math.atan2(second * Math.sin(bend), first + second * Math.cos(bend));
+      const { r, v, bend, lift } = joints(reach, y);
       base.rotation.y = yaw;
       shoulder.rotation.z = lift;
       elbow.rotation.z = bend;

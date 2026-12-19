@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { actions, headingOf, mapLimits, stationSpecs, workerName } from "./routine-config.js";
-import { armWorker, localPose, startArmMotion, updateTransfer, worldTool } from "./fleet-simulation.js";
+import { armWorker, localPose, retractedPose, startArmMotion, updateTransfer, worldTool } from "./fleet-simulation.js";
 import { makeDog, makePart, floorMarker, box, palette as p } from "./simulation-models.js";
 import { mobileModels } from "./mobile-robots.js";
-import { driveMobile, mobileState, navigateMobile } from "./mobile-tasks.js";
+import { mobileState } from "./mobile-tasks.js";
 import { factory, table } from "./simulation-scenes.js";
-import { addTravelObstacle, travelSpace } from "./travel-space.js";
+import { addTravelObstacle } from "./travel-space.js";
+import { fleetTraffic } from "./fleet-traffic.js";
 
 const deck = 1.147;
 const travelHeight = 2.04;
@@ -31,9 +32,12 @@ function makeStations(scene) {
       box(scene, p.lamp, .22, .055, .025, x, .88, z + .235);
       addTravelObstacle(scene, x, z, .68, .50, 0, 1.12);
     }
-    const dock = { x, z: z + (z < 1.9 ? 1.63 : -1.63) };
+    const direction = z < 1.9 ? 1 : -1;
+    const dock = { x, z: z + 1.63 * direction };
+    const docks = [1, -1].flatMap((side) => [0, -1.11, 1.11, -1.8, 1.8].map((offset) =>
+      ({ x: x + offset, z: z + side * 1.63 * direction })));
     const ring = floorMarker(scene, dock.x, .012, dock.z, 0xff8d52, .38);
-    return [key, { ...spec, location, stock, owner: null, dock, ring }];
+    return [key, { ...spec, location, stock, owner: null, dock, docks, ring }];
   }));
 }
 
@@ -103,12 +107,12 @@ function attachPayload(worker) {
 function armAction(worker, step, station, finish) {
   const above = localPose(worker, station.location, travelHeight);
   const atStation = localPose(worker, station.location, step.action === "inspect" ? 1.48 : station.location.y);
-  const armSteps = [{ time: .74, pose: above }, { time: .53, pose: atStation }];
+  const armSteps = [{ time: .46, pose: retractedPose(above.yaw) }, { time: .62, pose: above }, { time: .53, pose: atStation }];
   const carry = worker.carrying;
   if (step.action === "pick") armSteps.push({ time: .25, pick: true });
   else if (step.action === "place") armSteps.push({ time: .27, drop: true });
   else armSteps.push({ time: .65 });
-  armSteps.push({ time: .63, pose: above });
+  armSteps.push({ time: .54, pose: above }, { time: .40, pose: retractedPose(above.yaw) });
   startArmMotion(worker, {
     part: step.action === "pick" ? station.stock[0] : carry,
     target: station.location, holding: Boolean(carry),
@@ -120,10 +124,11 @@ export function createCustomRoutine(scene, routine) {
   factory(scene, false);
   const stations = makeStations(scene);
   const workers = routine.workers.map((config, index) => makeWorker(scene, config, index));
-  for (const worker of workers) worker.space = travelSpace(scene, worker.type, worker.base);
+  const traffic = fleetTraffic(scene, workers);
   let complete = 0;
   let event = "각 로봇이 설정한 순서대로 작업할 준비가 되었습니다.";
   let stalled = false;
+  let noProgress = 0;
   const total = workers.reduce((sum, worker) => sum + worker.tasks.length, 0);
 
   function release(worker, step, station) {
@@ -143,6 +148,7 @@ export function createCustomRoutine(scene, routine) {
     worker.index++;
     worker.job = null;
     if (worker.state) worker.state.working = false;
+    traffic.refresh(worker);
     worker.status = worker.index === worker.tasks.length ? "작업 완료" : "다음 작업 준비";
     complete++;
     event = worker.name + " · " + actions[step.action] + " 완료" + (station ? " · " + station.name : "");
@@ -157,18 +163,21 @@ export function createCustomRoutine(scene, routine) {
     if (reason) { worker.status = reason; return; }
     let target;
     if (station && worker.state) {
-      const flying = worker.type === "drone";
-      const docks = flying ? [station.dock] : [0, -1.11, 1.11].map((offset) =>
-        ({ x: station.dock.x + offset, z: station.dock.z }));
-      const height = flying ? step.altitude : 0;
-      target = docks.find(({ x, z }) => Math.abs(x) <= mapLimits.x &&
-        worker.space.clear(x, z, Math.atan2(x - worker.state.x, z - worker.state.z), height) && (flying || workers.every((other) =>
-        other === worker || !other.state || other.type === "drone" || Math.hypot(other.state.x - x, other.state.z - z) >= 1.0)));
+      const state = worker.state;
+      const height = worker.type === "drone" ? step.altitude : 0;
+      const docks = [...station.docks];
+      if (Math.hypot(state.x - station.dock.x, state.z - station.dock.z) < .50) docks.unshift(state);
+      target = docks.find(({ x, z }) => {
+        const yaw = x === state.x && z === state.z ? state.yaw : Math.atan2(x - state.x, z - state.z);
+        return Math.abs(x) <= mapLimits.x && Math.abs(z) <= mapLimits.z &&
+          worker.space.clear(x, z, yaw, height) && !traffic.robotAt(worker, { x, z, yaw, height });
+      });
       if (!target) { worker.status = station.name + " 도킹 공간 대기"; return; }
-      target = { ...target, height };
+      target = { x: target.x, z: target.z, height };
     }
     if (station) {
       station.owner = worker;
+      station.ring.position.set(target?.x ?? station.dock.x, station.ring.position.y, target?.z ?? station.dock.z);
       station.ring.material.color.set(0x69dfb1);
     }
     worker.status = actions[step.action] + (station ? " · " + station.name : "");
@@ -181,22 +190,18 @@ export function createCustomRoutine(scene, routine) {
     const { step, station, target } = job;
     const isWait = step.action === "wait";
     if (state) {
-      const arrived = !target || navigateMobile(state, target, dt, mapLimits.x, worker.type === "drone" ? 1.65 : 1.23, worker.space);
+      const { x, z, height, yaw } = state;
+      const arrived = job.arrived || !target || traffic.step(worker, target, dt, mapLimits.x, worker.type === "drone" ? 1.65 : 1.23);
       if (!arrived) {
-        worker.status = station.name + "으로 이동";
-        job.blockedTime = state.blocked ? (job.blockedTime ?? 0) + dt : 0;
-        if (job.blockedTime > 4) {
-          stalled = true;
-          worker.status = "통로 차단";
-          event = worker.name + "의 이동 경로가 막혔습니다. 시작 위치와 작업장 통로를 확인하세요.";
-        }
+        worker.status = worker.trafficStatus || station.name + "으로 이동";
         model.pose(state, dt);
         attachPayload(worker);
-        return;
+        return Math.hypot(x - state.x, z - state.z, height - state.height) > .001 || Math.abs(yaw - state.yaw) > .005;
       }
       worker.status = actions[step.action] + (station ? " · " + station.name : "");
       state.working = step.action !== "wait" && step.action !== "move";
-      driveMobile(state, 0, 0, state.height, dt, mapLimits.x, worker.space.clear);
+      job.arrived = true;
+      traffic.stop(worker, dt, mapLimits.x);
       model.pose(state, dt);
       attachPayload(worker);
       if (step.action === "pick" || step.action === "place") {
@@ -212,15 +217,22 @@ export function createCustomRoutine(scene, routine) {
     }
     job.elapsed += dt;
     if (job.elapsed >= (isWait ? step.seconds : .87)) release(worker, step, station);
+    return true;
   }
 
   return {
     workers,
     roots: workers.map((worker) => worker.pivot ?? worker.model.root),
-    place(index, config) { placeWorker(workers[index], config); },
+    place(index, config) {
+      const worker = workers[index];
+      placeWorker(worker, config);
+      traffic.refresh(worker);
+    },
     placementError() {
       for (const worker of workers) {
         const { x, z, yaw = 0, height = 0 } = worker.state ?? worker.base;
+        const other = traffic.placementConflict(worker);
+        if (other) return worker.name + "와 " + other.name + "의 시작 배치가 겹칩니다. 위치나 방향을 조정하세요.";
         if (!worker.space.clear(x, z, yaw, height)) return worker.name + "의 시작 위치가 설비와 겹칩니다. 3D 화면에서 위치나 방향을 조정하세요.";
       }
       return "";
@@ -232,15 +244,22 @@ export function createCustomRoutine(scene, routine) {
     get stalled() { return stalled; },
     update(dt) {
       workers.forEach(launch);
+      traffic.prepare((worker) => !worker.job?.arrived && worker.job?.target);
       if (complete < total && !workers.some((worker) => worker.job)) {
         stalled = true;
         event = "진행 가능한 작업이 없습니다. 로봇별 대기 이유를 확인하고 부품 인수·전달 순서를 조정하세요.";
         return;
       }
+      let progressed = false;
       for (const worker of workers) {
         if (!worker.job) continue;
-        if (worker.job.actions) updateTransfer(worker, dt);
-        else runSimple(worker, dt);
+        const advanced = worker.job.actions ? updateTransfer(worker, dt, traffic) : runSimple(worker, dt);
+        progressed ||= advanced;
+      }
+      noProgress = progressed ? 0 : noProgress + dt;
+      if (complete < total && noProgress > 12) {
+        stalled = true;
+        event = "이동 통로나 작업 공간이 막혔습니다. 대기 중인 로봇의 배치와 작업 순서를 확인하세요.";
       }
     }
   };

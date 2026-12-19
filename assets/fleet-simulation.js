@@ -1,18 +1,21 @@
 import * as THREE from "three";
 import { box, floorMarker, group, makeArm, makeDog, makePart, palette as p } from "./simulation-models.js";
 import { makeAMR, makeDrone, makeHumanoid } from "./mobile-robots.js";
-import { driveMobile, mobileState, navigateMobile } from "./mobile-tasks.js";
+import { mobileState } from "./mobile-tasks.js";
 import { factory, table } from "./simulation-scenes.js";
-import { addTravelObstacle, travelSpace } from "./travel-space.js";
+import { addTravelObstacle } from "./travel-space.js";
+import { fleetTraffic } from "./fleet-traffic.js";
 
 const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const cruiseHeight = 2.06;
+const parkedReach = .94;
+const parkedHeight = 2.64;
 
 export function armWorker(scene, x, z, name) {
   const pivot = group(scene, x, 0, z);
   const arm = makeArm(pivot);
-  const startPose = { reach: 1.55, y: 2.55, yaw: Math.PI / 2 };
+  const startPose = retractedPose(Math.PI / 2);
   arm.pose(startPose.reach, startPose.y, startPose.yaw, false);
   const base = addTravelObstacle(scene, x, z, 1.22, 1.22, 0, 1.08);
   return { pivot, arm, base, name, type: "arm", pose: startPose, job: null, status: "작업 대기" };
@@ -27,46 +30,67 @@ export function worldTool(worker, target) {
   return worker.pivot.localToWorld(target.copy(worker.arm.tool));
 }
 
+export function retractedPose(yaw) {
+  return { reach: parkedReach, y: parkedHeight, yaw };
+}
+
 function transfer(worker, part, target, verb, finish, inspect, clearSource) {
   const source = part.position.clone();
   const aboveSource = localPose(worker, source, cruiseHeight);
   const aboveTarget = localPose(worker, target, cruiseHeight);
   const actions = [
+    { time: .44, pose: retractedPose(aboveSource.yaw) },
     { time: .66, pose: aboveSource }, { time: .54, pose: localPose(worker, source) },
-    { time: .24, pick: true }, { time: .65, pose: aboveSource, clearSource }
+    { time: .24, pick: true }, { time: .55, pose: aboveSource },
+    { time: .42, pose: retractedPose(aboveSource.yaw), clearSource }
   ];
   if (inspect) actions.push({ time: .56 });
-  actions.push({ time: .84, pose: aboveTarget }, { time: .57, pose: localPose(worker, target) },
-    { time: .25, drop: true }, { time: .57, pose: aboveTarget });
+  actions.push({ time: .52, pose: retractedPose(aboveTarget.yaw) },
+    { time: .56, pose: aboveTarget }, { time: .57, pose: localPose(worker, target) },
+    { time: .25, drop: true }, { time: .50, pose: aboveTarget }, { time: .39, pose: retractedPose(aboveTarget.yaw) });
   startArmMotion(worker, { part, target, actions, finish, holding: false }, verb);
 }
 
 export function startArmMotion(worker, job, status) {
-  worker.job = { ...job, index: 0, elapsed: 0, from: { ...worker.pose } };
+  worker.job = { ...job, status, index: 0, elapsed: 0, from: { ...worker.pose } };
   worker.status = status;
 }
 
-export function updateTransfer(worker, dt) {
-  if (!worker.job) return;
+export function updateTransfer(worker, dt, traffic) {
+  if (!worker.job) return false;
   const { job } = worker;
   const action = job.actions[job.index];
-  job.elapsed = Math.min(action.time, job.elapsed + dt);
-  const t = job.elapsed / action.time;
+  const elapsed = Math.min(action.time, job.elapsed + dt);
+  const t = elapsed / action.time;
   if (action.pose) {
-    const s = t ** 3 * (10 + t * (-15 + t * 6));
-    worker.pose = {
-      reach: THREE.MathUtils.lerp(job.from.reach, action.pose.reach, s),
-      y: THREE.MathUtils.lerp(job.from.y, action.pose.y, s),
-      yaw: job.from.yaw + angleGap(action.pose.yaw, job.from.yaw) * s
-    };
+    const samples = Math.max(1, Math.ceil((elapsed - job.elapsed) / .025));
+    let pose;
+    // Check intermediate poses before committing the arm movement for this frame.
+    for (let i = 1; i <= samples; i++) {
+      const u = (job.elapsed + (elapsed - job.elapsed) * i / samples) / action.time;
+      const s = u ** 3 * (10 + u * (-15 + u * 6));
+      pose = {
+        reach: THREE.MathUtils.lerp(job.from.reach, action.pose.reach, s),
+        y: THREE.MathUtils.lerp(job.from.y, action.pose.y, s),
+        yaw: job.from.yaw + angleGap(action.pose.yaw, job.from.yaw) * s
+      };
+      if (!traffic.armClear(worker, pose)) {
+        worker.status = "작업 공간 · 양보 대기";
+        return false;
+      }
+    }
+    worker.pose = pose;
+    traffic.refresh(worker);
   }
+  worker.status = job.status;
+  job.elapsed = elapsed;
   const { reach, y, yaw } = worker.pose;
   worker.arm.pose(reach, y, yaw, action.pick || (job.holding && !action.drop), dt);
   if (job.holding) {
     worldTool(worker, job.part.position);
     job.part.rotation.y = yaw + worker.pivot.rotation.y;
   }
-  if (t < 1) return;
+  if (t < 1) return true;
   if (action.pick) job.holding = true;
   action.clearSource?.();
   if (action.drop) {
@@ -82,6 +106,7 @@ export function updateTransfer(worker, dt) {
     worker.status = "작업 대기";
     job.finish();
   }
+  return true;
 }
 
 function pad(scene, x, z, width, depth, color) {
@@ -96,6 +121,7 @@ export function productionLine(scene) {
     armWorker(scene, 0, 0, "C6 · 검사"),
     armWorker(scene, 4.25, 0, "C6 · 포장")
   ];
+  const traffic = fleetTraffic(scene, workers);
   const heights = 1.146;
   const sockets = [v(-2.12, heights, .50), v(2.12, heights, .50)];
   pad(scene, -5.92, .99, 1.08, 1.76, p.blue);
@@ -144,7 +170,7 @@ export function productionLine(scene) {
     get signal() { return signal; },
     get event() { return event; },
     update(dt) {
-      for (const worker of workers) updateTransfer(worker, dt);
+      for (const worker of workers) updateTransfer(worker, dt, traffic);
       for (const index of [2, 1, 0]) launch(index);
       zones.forEach((zone, index) => zone.material.color.set(buffers[index] ? 0x66e8b1 : 0xffa25f));
     }
@@ -155,11 +181,12 @@ function mobileWorker(model, state, name, route, statuses) {
   return { model, state, name, route, statuses, index: 0, status: "작업 대기" };
 }
 
-function advance(worker, dt, topSpeed) {
+function advance(worker, dt, topSpeed, traffic) {
   const next = worker.route[worker.index];
   if (!next) return true;
   worker.status = worker.statuses[worker.index];
-  if (navigateMobile(worker.state, next, dt, 6.0, topSpeed, worker.space)) worker.index++;
+  if (traffic.step(worker, next, dt, 6.0, topSpeed)) worker.index++;
+  worker.status = worker.trafficStatus || worker.status;
   worker.model.pose(worker.state, dt);
   return worker.index === worker.route.length;
 }
@@ -182,8 +209,8 @@ export function mixedFleet(scene) {
   const dogAdapter = {
     pose(state, dt) { dog.pose(state.x, state.z, state.yaw, state.velocity, state.turning, dt); }
   };
-  const dogWorker = mobileWorker(dogAdapter, mobileState(-4.06, -1.48), "Q4 · 순회",
-    [{ x: -3.0, z: -2.62 }, { x: -.12, z: -2.83 }, { x: 1.82, z: -2.63 }],
+  const dogWorker = mobileWorker(dogAdapter, mobileState(-2.74, 3.75), "Q4 · 순회",
+    [{ x: -2.74, z: -2.62 }, { x: -.12, z: -2.83 }, { x: 1.82, z: -2.63 }],
     ["안전 구역 접근", "바닥·설비 순회", "점검 구역 통과"]);
   const workers = [amrWorker, arm, humanWorker, droneWorker, dogWorker];
   for (const worker of [amrWorker, humanWorker, droneWorker, dogWorker]) worker.model.pose(worker.state, 0);
@@ -193,13 +220,15 @@ export function mixedFleet(scene) {
   pad(scene, 4.8, 4.05, .8, .68, p.blue);
   for (const [worker, type] of [[amrWorker, "amr"], [humanWorker, "humanoid"], [droneWorker, "drone"], [dogWorker, "dog"]]) {
     worker.type = type;
-    worker.space = travelSpace(scene, type);
   }
+  const traffic = fleetTraffic(scene, workers);
   for (const [x, z] of [[-2.18, .75], [4.15, -3.6], [-.12, -2.83], [4.68, 2.95]]) floorMarker(scene, x, .008, z, 0xff873a, .43);
   const finished = new Set();
   let canUnload = false;
   let tookPart = false;
   let retreat = false;
+  let returned = false;
+  const parking = { x: -5.05, z: .55 };
   let message = "운반 로봇이 도착하면 하역 셀이 작동합니다.";
   const done = (name, worker, status, text) => {
     finished.add(name);
@@ -214,12 +243,17 @@ export function mixedFleet(scene) {
 
   return {
     workers,
-    get complete() { return finished.size; },
-    get signal() { return finished.size; },
+    get complete() { return finished.size === 5 && !returned ? 4 : finished.size; },
+    get signal() { return finished.size + Number(returned); },
     get event() { return message; },
     update(dt) {
+      traffic.prepare((worker) => {
+        if (worker === humanWorker && !finished.has("unload")) return null;
+        if (worker === amrWorker && finished.has("delivery")) return retreat && !returned ? parking : null;
+        return worker.route[worker.index];
+      });
       if (!finished.has("delivery")) {
-        if (advance(amrWorker, dt, 1.48)) {
+        if (advance(amrWorker, dt, 1.48, traffic)) {
           attachPart();
           canUnload = true;
           done("delivery", amrWorker, "도킹 · 하역 대기", "자율이동로봇이 도착했습니다. 협동로봇에 하역 허가를 보냈습니다.");
@@ -231,14 +265,15 @@ export function mixedFleet(scene) {
           retreat = true;
         });
       }
-      updateTransfer(arm, dt);
-      if (retreat && amrWorker.state.x > -4.75) {
-        amrWorker.status = "빈 차량 복귀";
-        navigateMobile(amrWorker.state, { x: -5.05, z: .55 }, dt, 6, 1.08, amrWorker.space);
+      updateTransfer(arm, dt, traffic);
+      if (retreat && !returned) {
+        returned = traffic.step(amrWorker, parking, dt, 6, 1.08);
+        amrWorker.status = returned ? "복귀 완료" : amrWorker.trafficStatus || "빈 차량 복귀";
+        if (returned) message = "빈 자율이동로봇이 대기 위치로 복귀했습니다.";
         amr.pose(amrWorker.state, dt);
-      } else if (retreat) amrWorker.status = "복귀 완료";
+      }
       if (finished.has("unload") && !finished.has("handover")) {
-        const complete = advance(humanWorker, dt, 1.20);
+        const complete = advance(humanWorker, dt, 1.20, traffic);
         if (humanWorker.index > 0 && !tookPart) {
           tookPart = true;
           humanoid.cargo.visible = true;
@@ -251,9 +286,9 @@ export function mixedFleet(scene) {
           done("handover", humanWorker, "인계 완료", "휴머노이드가 작업대에 부품을 전달했습니다.");
         }
       }
-      if (!finished.has("air") && advance(droneWorker, dt, 1.75)) done("air", droneWorker, "촬영·착륙 완료", "드론이 고소 설비 촬영을 마치고 착륙했습니다.");
-      if (!finished.has("patrol") && advance(dogWorker, dt, 1.42)) {
-        driveMobile(dogWorker.state, 0, 0, 0, dt);
+      if (!finished.has("air") && advance(droneWorker, dt, 1.75, traffic)) done("air", droneWorker, "촬영·착륙 완료", "드론이 고소 설비 촬영을 마치고 착륙했습니다.");
+      if (!finished.has("patrol") && advance(dogWorker, dt, 1.42, traffic)) {
+        traffic.stop(dogWorker, dt, 6);
         dogAdapter.pose(dogWorker.state, dt);
         done("patrol", dogWorker, "순회 완료", "사족보행 로봇이 설비 순회 점검을 마쳤습니다.");
       }

@@ -29,7 +29,7 @@ export function exampleRoutine() {
     workers: [
       { type: "amr", x: -4.2, z: -.42, tasks: [task("pick", "supply"), task("place", "buffer"), task("move", "north")] },
       { type: "arm", x: .95, z: -.78, tasks: [task("pick", "buffer"), task("place", "output")] },
-      { type: "dog", x: -4.0, z: 1.55, tasks: [task("inspect", "south"), task("wait", "south", 2)] }
+      { type: "dog", x: -4.85, z: 2.05, tasks: [task("inspect", "south"), task("wait", "south", 2)] }
     ]
   };
 }
