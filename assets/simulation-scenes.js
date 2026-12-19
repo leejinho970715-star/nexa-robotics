@@ -17,7 +17,7 @@ export const scenarios = {
   thermal: { title: "열화상 점검", robot: "dog", description: "설비 앞에서 가상 열화상 센서를 작동시켜 온도와 판정을 확인합니다.", stage: "열화상 점검 구역", goals: 3 }
 };
 
-function factory(scene, isArm) {
+export function factory(scene, isArm) {
   const ground = box(scene, surface, 23, .16, 23, 0, -.09, 0);
   ground.castShadow = false;
   const grid = new THREE.GridHelper(22, 22, 0x88949a, 0x5a6469);
@@ -46,7 +46,7 @@ function factory(scene, isArm) {
   }
 }
 
-function table(scene, x, z, w, depth, material = palette.steel) {
+export function table(scene, x, z, w, depth, material = palette.steel) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     box(scene, palette.metal, .093, .88, .093, x + sx * (w / 2 - .12), .44, z + sz * (depth / 2 - .12));
     box(scene, palette.rubber, .154, .04, .154, x + sx * (w / 2 - .12), .038, z + sz * (depth / 2 - .12));

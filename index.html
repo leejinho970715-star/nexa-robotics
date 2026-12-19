@@ -21,10 +21,12 @@
   <link rel="icon" href="./assets/img/nexa-symbol.svg" type="image/svg+xml" sizes="any">
   <link rel="preload" href="./assets/img/hero.webp" as="image" fetchpriority="high">
   <link rel="preload" href="./assets/vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/site.css?v=8">
+  <link rel="stylesheet" href="./assets/vendor/swiper/swiper-bundle.min.css">
+  <link rel="stylesheet" href="./assets/site.css?v=9">
   <script defer src="./assets/vendor/gsap.min.js"></script>
   <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
-  <script defer src="./assets/site.js?v=6"></script>
+  <script defer src="./assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script defer src="./assets/site.js?v=7"></script>
 </head>
 <body id="top">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -186,21 +188,57 @@
             <p class="eyebrow"><span></span> NEXA SIMULATION LAB</p>
             <h2 id="experience-title">로봇을 직접 움직여 보세요<span class="period">.</span></h2>
           </div>
-          <p>생산 라인의 공정을 실행하거나 로봇을 수동으로 조작해 보세요. 작업 중에는 카메라를 돌려 관절과 장비의 동작을 자세히 볼 수 있습니다.</p>
+          <p>로봇 6종의 개별 작업을 직접 조작하거나, 여러 로봇이 자재와 작업 결과를 넘겨주며 함께 일하는 공정을 실행해 보세요.</p>
         </div>
-        <div class="experience-cards">
-          <article data-reveal>
-            <img src="./assets/img/control.webp" width="1200" height="675" alt="금속 부품을 들어 올리는 협동로봇 팔" loading="lazy">
-            <div><h3>협동로봇 팔</h3><p>부품 이송·분류, 정밀 조립, 비전 검사</p>
-              <a class="button button-compact" href="./experience.html?robot=arm">로봇 팔 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+        <div class="experience-carousel" data-reveal>
+          <div class="swiper experience-cards" id="experience-carousel" aria-label="체험할 로봇">
+            <div class="swiper-wrapper">
+              <article class="swiper-slide">
+                <img src="./assets/img/humanoid.webp" width="720" height="540" alt="" loading="lazy">
+                <div><h3>휴머노이드</h3><p>이족보행으로 작업대 간 자재 운반</p>
+                  <a class="button button-compact" href="./experience.html?robot=humanoid">휴머노이드 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+                </div>
+              </article>
+              <article class="swiper-slide">
+                <img src="./assets/img/perception.webp" width="1200" height="675" alt="" loading="lazy">
+                <div><h3>사족보행 로봇</h3><p>설비 순회 점검, 경사로 주행, 열화상 점검</p>
+                  <a class="button button-compact" href="./experience.html?robot=dog">사족보행 로봇 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+                </div>
+              </article>
+              <article class="swiper-slide">
+                <img src="./assets/img/control.webp" width="1200" height="675" alt="" loading="lazy">
+                <div><h3>협동로봇</h3><p>부품 이송·분류, 정밀 조립, 비전 검사</p>
+                  <a class="button button-compact" href="./experience.html?robot=arm">협동로봇 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+                </div>
+              </article>
+              <article class="swiper-slide">
+                <img src="./assets/img/industry-logistics.webp" width="1200" height="675" alt="" loading="lazy">
+                <div><h3>자율이동로봇</h3><p>적재, 출고, 주차를 잇는 자재 배송</p>
+                  <a class="button button-compact" href="./experience.html?robot=amr">자율이동로봇 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+                </div>
+              </article>
+              <article class="swiper-slide">
+                <img src="./assets/img/industry-inspection.webp" width="1200" height="675" alt="" loading="lazy">
+                <div><h3>산업용 드론</h3><p>고도를 조절하며 외벽 설비 점검</p>
+                  <a class="button button-compact" href="./experience.html?robot=drone">산업용 드론 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+                </div>
+              </article>
+              <article class="swiper-slide">
+                <img src="./assets/img/inspection.webp" width="720" height="540" alt="" loading="lazy">
+                <div><h3>궤도형 점검 로버</h3><p>배관 아래 협소 구간 원격 점검</p>
+                  <a class="button button-compact" href="./experience.html?robot=rover">점검 로버 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+                </div>
+              </article>
             </div>
-          </article>
-          <article data-reveal>
-            <img src="./assets/img/perception.webp" width="1200" height="675" alt="산업 설비를 점검하는 사족보행 로봇" loading="lazy">
-            <div><h3>사족보행 로봇</h3><p>설비 순회 점검, 경사로 주행, 열화상 점검</p>
-              <a class="button button-compact" href="./experience.html?robot=dog">사족보행 로봇 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
-            </div>
-          </article>
+          </div>
+          <div class="experience-carousel-controls" hidden>
+            <button type="button" class="control-button experience-prev" aria-label="이전 로봇" aria-controls="experience-carousel"><svg class="icon"><use href="#i-right"/></svg></button>
+            <button type="button" class="control-button experience-next" aria-label="다음 로봇" aria-controls="experience-carousel"><svg class="icon"><use href="#i-right"/></svg></button>
+          </div>
+        </div>
+        <div class="experience-fleet" data-reveal>
+          <div><h3>로봇 협업 시뮬레이터</h3><p>협동로봇 3대의 생산 라인과 이기종 로봇이 함께 움직이는 공정을 비교해 보세요.</p></div>
+          <a class="button button-compact" href="./experience.html?robot=fleet">협업 공정 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
         </div>
       </div>
     </section>
@@ -443,7 +481,10 @@
         <p class="dialog-description"></p>
         <ul class="dialog-applications" aria-label="주요 적용 분야"></ul>
         <p class="concept-note">이미지는 제품 콘셉트를 시각화한 3D 렌더입니다.</p>
-        <button class="button" type="button" data-product-inquiry>이 제품으로 문의서 작성 <svg class="icon"><use href="#i-up-right"/></svg></button>
+        <div class="product-actions">
+          <a class="button" id="product-experience" href="./experience.html" hidden>3D로 체험하기 <svg class="icon"><use href="#i-up-right"/></svg></a>
+          <button class="button" type="button" data-product-inquiry>이 제품으로 문의서 작성 <svg class="icon"><use href="#i-up-right"/></svg></button>
+        </div>
       </div>
     </div>
   </dialog>

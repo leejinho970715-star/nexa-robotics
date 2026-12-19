@@ -15,6 +15,34 @@ const menuToggle = $(".menu-toggle");
 const menuGroups = $$(".nav-group", menu);
 const desktopNavigation = matchMedia("(min-width: 921px)");
 
+const experienceCarousel = $(".experience-cards");
+if (window.Swiper && experienceCarousel) {
+  const carouselControls = $(".experience-carousel-controls");
+  carouselControls.hidden = false;
+  new window.Swiper(experienceCarousel, {
+    slidesPerView: 1.16,
+    spaceBetween: 13,
+    grabCursor: true,
+    speed: reducedMotion.matches ? 0 : 470,
+    breakpoints: {
+      640: { slidesPerView: 2.12, spaceBetween: 16 },
+      1040: { slidesPerView: 3, spaceBetween: 20 }
+    },
+    navigation: {
+      prevEl: $(".experience-prev", carouselControls),
+      nextEl: $(".experience-next", carouselControls),
+      addIcons: false
+    },
+    a11y: {
+      prevSlideMessage: "이전 로봇",
+      nextSlideMessage: "다음 로봇",
+      firstSlideMessage: "첫 번째 로봇입니다",
+      lastSlideMessage: "마지막 로봇입니다",
+      slideLabelMessage: "{{index}} / {{slidesLength}}"
+    }
+  });
+}
+
 function setMenu(open) {
   menu.classList.toggle("is-open", open);
   menuToggle.setAttribute("aria-expanded", String(open));
@@ -287,6 +315,8 @@ const productDetails = {
 };
 
 const productDialog = $("#product-dialog");
+const productExperience = $("#product-experience");
+const robotExperiences = { h1: "humanoid", q4: "dog", c6: "arm", m1: "amr", a4: "drone", t2: "rover" };
 const inquiryDialog = $("#inquiry-dialog");
 const inquiryForm = $("#inquiry-form");
 let selectedProduct = "";
@@ -307,6 +337,9 @@ $$("[data-product]").forEach((trigger) => trigger.addEventListener("click", () =
   $(".dialog-code", productDialog).textContent = $(".card-code", trigger).textContent;
   $("#product-dialog-title").textContent = $(".card-copy strong", trigger).textContent;
   $(".dialog-description", productDialog).textContent = product.description;
+  const robotExperience = robotExperiences[trigger.dataset.product];
+  productExperience.hidden = !robotExperience;
+  if (robotExperience) productExperience.href = "./experience.html?robot=" + robotExperience;
   $(".dialog-applications", productDialog).replaceChildren(...product.applications.map((application) => {
     const tag = document.createElement("li");
     tag.textContent = application;

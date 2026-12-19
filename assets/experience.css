@@ -10,6 +10,8 @@
 .lab-intro h1 { font-size: clamp(43px, 4.65vw, 68px); line-height: 1; font-weight: 540; letter-spacing: -.067em; }
 .lab-lead { margin-top: 9px; color: #53595d; font-size: 16px; }
 .robot-picker, .mode-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e5e7e5; padding: 4px; }
+.robot-picker { grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 15px; }
+.robot-picker [data-robot="fleet"] { outline: 1px solid #b16547; outline-offset: -1px; }
 .robot-picker button, .mode-picker button { appearance: none; background: transparent; color: #34383d; border: 0; min-height: 42px; padding: 7px 16px; white-space: nowrap; font-size: 14px; font-weight: 680; }
 .robot-picker button[aria-pressed="true"], .mode-picker button[aria-pressed="true"] { color: white; background: #272b30; box-shadow: inset 0 -2px #ff561c; }
 .lab-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(276px, 316px); gap: 16px; align-items: start; }
@@ -30,6 +32,10 @@
 .readouts div:last-child { border-right: 0; }
 .readouts span { font-size: 11px; color: #b8bec3; }
 .readouts strong { font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.fleet-board { display: flex; flex-wrap: wrap; border-top: 1px solid #3c4146; background: #22282e; }
+.fleet-board div { flex: 1 0 125px; display: grid; gap: 5px; padding: 11px 13px; border-right: 1px solid #3c4146; }
+.fleet-board span { color: #b8bec3; font-size: 11px; }
+.fleet-board strong { font-size: 13px; font-weight: 650; }
 .lab-console { padding: 18px; background: #fff; border: 1px solid #dcdfdc; }
 .lab-console h2 { font-size: 22px; font-weight: 730; letter-spacing: -.04em; margin: 0 0 18px; }
 .scenario-label, .control-label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 7px; }
@@ -41,6 +47,7 @@
 .speed-label, .jog-controls { margin-top: 16px; }
 .jog-controls label:not(:first-child) { margin-top: 6px; }
 .lab-console output { color: var(--orange-ink); font-variant-numeric: tabular-nums; }
+.altitude-control label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 670; }
 .lab-console input[type="range"] { width: 100%; margin: 7px 0 7px; accent-color: #bc3d1b; min-height: 20px; }
 .auto-buttons, .manual-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .auto-buttons button, .manual-actions button, #reset, #scan, .direction-pad button { background: #f8f9f8; border: 1px solid #c6cbc9; color: #272c31; min-height: 42px; font-size: 13px; font-weight: 700; padding: 6px 8px; }
@@ -68,12 +75,15 @@
   .lab-header-inner, .lab-shell { width: calc(100% - 36px); }
   .lab-workspace { grid-template-columns: 1fr; }
   .viewport { height: min(55vh, 540px); }
+  .robot-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
   .lab-header-inner { min-height: 62px; }
   .lab-shell { padding-top: 25px; }
   .lab-intro { display: grid; }
-  .robot-picker { width: 100%; }
+  .robot-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .robot-picker button { padding-inline: 4px; font-size: 12px; }
+  .robot-picker [data-robot="fleet"] { grid-column: 1 / -1; }
   .viewport { min-height: 255px; height: 39vh; }
   .readouts div { padding: 10px; }
   .readouts strong { font-size: 13px; }

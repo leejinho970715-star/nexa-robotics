@@ -8,9 +8,9 @@
   <title>제품 체험 | NEXA ROBOTICS</title>
   <link rel="icon" href="./assets/img/nexa-symbol.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="./assets/site.css?v=7">
-  <link rel="stylesheet" href="./assets/experience.css">
+  <link rel="stylesheet" href="./assets/experience.css?v=2">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js"}}</script>
-  <script type="module" src="./assets/experience.js"></script>
+  <script type="module" src="./assets/experience.js?v=2"></script>
 </head>
 <body class="experience">
   <header class="lab-header">
@@ -29,10 +29,15 @@
         <h1>제품 체험<span class="period">.</span></h1>
         <p class="lab-lead">공정을 선택하고 로봇을 직접 조작해 보세요.</p>
       </div>
-      <div class="robot-picker" role="group" aria-label="로봇 선택">
-        <button type="button" data-robot="arm" aria-pressed="true">협동로봇 팔</button>
-        <button type="button" data-robot="dog" aria-pressed="false">사족보행 로봇</button>
-      </div>
+    </div>
+    <div class="robot-picker" role="group" aria-label="제품 및 협업 시뮬레이터 선택">
+      <button type="button" data-robot="humanoid" aria-pressed="false">휴머노이드</button>
+      <button type="button" data-robot="dog" aria-pressed="false">사족보행 로봇</button>
+      <button type="button" data-robot="arm" aria-pressed="true">협동로봇</button>
+      <button type="button" data-robot="amr" aria-pressed="false">자율이동로봇</button>
+      <button type="button" data-robot="drone" aria-pressed="false">산업용 드론</button>
+      <button type="button" data-robot="rover" aria-pressed="false">궤도형 점검 로버</button>
+      <button type="button" data-robot="fleet" aria-pressed="false">협업 시뮬레이터</button>
     </div>
 
     <div class="lab-workspace">
@@ -56,6 +61,7 @@
           <div><span>진행</span><strong id="progress">0 / 4</strong></div>
           <div><span>경과 시간</span><strong id="elapsed">00:00</strong></div>
         </div>
+        <div class="fleet-board" id="fleet-board" hidden aria-label="협업 로봇별 상태"></div>
       </section>
 
       <aside class="lab-console" aria-labelledby="console-title">
@@ -66,9 +72,8 @@
           <option value="assembly">정밀 조립</option>
           <option value="vision">비전 검사</option>
         </select>
-        <fieldset id="simulation-controls" disabled>
-          <legend class="control-label">운전 모드</legend>
-          <div class="mode-picker" role="group" aria-label="운전 모드">
+        <fieldset id="simulation-controls" aria-label="로봇 제어" disabled>
+          <div class="mode-picker" id="mode-picker" role="group" aria-label="운전 모드">
             <button type="button" data-mode="auto" aria-pressed="true">자동 운전</button>
             <button type="button" data-mode="manual" aria-pressed="false">직접 조작</button>
           </div>
@@ -98,6 +103,10 @@
               <button type="button" data-drive="left" aria-label="왼쪽 회전">↶</button>
               <button type="button" data-drive="back" aria-label="후진">↓</button>
               <button type="button" data-drive="right" aria-label="오른쪽 회전">↷</button>
+            </div>
+            <div class="altitude-control" id="altitude-control" hidden>
+              <label for="altitude">비행 높이 <output id="altitude-value" for="altitude">0.36 m</output></label>
+              <input id="altitude" type="range" min=".36" max="4.2" step=".01" value=".36">
             </div>
             <button type="button" id="scan">가까운 설비 점검</button>
           </div>

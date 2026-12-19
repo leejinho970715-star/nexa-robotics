@@ -40,7 +40,7 @@ export function cylinder(parent, material, radius, length, x = 0, y = 0, z = 0, 
   return object;
 }
 
-function panel(parent, material, w, h, depth, x = 0, y = 0, z = 0) {
+export function panel(parent, material, w, h, depth, x = 0, y = 0, z = 0) {
   const key = [w, h, depth].join(",");
   if (!plates.has(key)) {
     const cut = Math.min(w, h, depth) * .16;
@@ -56,7 +56,7 @@ function panel(parent, material, w, h, depth, x = 0, y = 0, z = 0) {
   return mesh(parent, plates.get(key), material, x, y, z);
 }
 
-function group(parent, x = 0, y = 0, z = 0) {
+export function group(parent, x = 0, y = 0, z = 0) {
   const object = new THREE.Group();
   object.position.set(x, y, z);
   parent.add(object);
@@ -146,7 +146,7 @@ export function makeArm(parent) {
   };
 }
 
-function fitLink(object, start, end) {
+export function fitLink(object, start, end) {
   object.position.addVectors(start, end).multiplyScalar(.5);
   const direction = new THREE.Vector3().subVectors(end, start);
   object.scale.y = direction.length();

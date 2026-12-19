@@ -1,13 +1,16 @@
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/three/OrbitControls.js";
-import { armCell, dogCourse, scenarios } from "./simulation-scenes.js";
+import { armCell, dogCourse, scenarios as originalScenarios } from "./simulation-scenes.js";
 import { disposeMarkers } from "./simulation-models.js";
+import { mobileRobots } from "./mobile-robots.js";
+import { driveMobile, fleetScenarios, makeMobileTask, mobileScenarios, navigateMobile } from "./mobile-tasks.js";
+import { mixedFleet, productionLine } from "./fleet-simulation.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const radians = Math.PI / 180;
 const tau = 2 * Math.PI;
-const dogKeys = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right" };
+const driveKeys = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right" };
 const homePose = { reach: 2.03, y: 2.65, yaw: -2.5 };
 const liftHeight = 2.05;
 const clamp = THREE.MathUtils.clamp;
@@ -21,27 +24,35 @@ const viewport = $("#viewport");
 const select = $("#scenario");
 const controlsPanel = $("#simulation-controls");
 const directionPad = $(".direction-pad");
+const altitude = $("#altitude");
 const mobileLayout = matchMedia("(max-width: 520px)");
 const speed = $("#speed");
 const jog = { yaw: $("#jog-yaw"), reach: $("#jog-reach"), y: $("#jog-lift") };
 const driveInputs = new Map();
+const scenarios = { ...originalScenarios, ...mobileScenarios, ...fleetScenarios };
+const defaults = { arm: "sort", dog: "patrol", humanoid: "handling", amr: "delivery", drone: "aerial", rover: "undercarriage", fleet: "line" };
+const params = new URLSearchParams(location.search);
+const requestedRobot = params.get("robot");
+const requestedScenario = params.get("scenario");
 const cameraPoints = {
   arm: { orbit: [6.2, 4.85, 7.0], top: [0, 10, .12], focus: [0, 1.05, .45] },
-  dog: { orbit: [6.1, 5.0, 7.8], top: [0, 12.4, .14], focus: [0, .34, -.15] }
+  dog: { orbit: [6.1, 5.0, 7.8], top: [0, 12.4, .14], focus: [0, .34, -.15] },
+  fleet: { orbit: [5.1, 7.7, 12.6], top: [0, 15, .14], focus: [0, .65, .25] }
 };
 
 let renderer, orbit, world, kit;
-let robot = new URLSearchParams(location.search).get("robot") === "dog" ? "dog" : "arm";
-let id = robot === "dog" ? "patrol" : "sort";
+let robot = Object.hasOwn(defaults, requestedRobot) ? requestedRobot : "arm";
+let id = scenarios[requestedScenario]?.robot === robot ? requestedScenario : defaults[robot];
 let mode = "auto", view = "orbit", running = false, oneStep = false;
 let elapsed = 0, complete = 0, stage = 0, stageTime = 0;
 let plan = [], firstPose, pose, requestPose, gripping = false, payload = null;
 let dogState, checked = new Set();
 let lastTimestamp, lastReadout = "";
+let fleetEntries = [], lastFleetEvent = "", mobileWorkTime = 0;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x323c45);
-scene.fog = new THREE.Fog(0x323c45, 10, 26);
+scene.fog = new THREE.Fog(0x323c45, 15, 30);
 const camera = new THREE.PerspectiveCamera(40, 1, .08, 65);
 
 function announce(message) {
@@ -93,18 +104,27 @@ function initialize() {
 }
 
 function useView(nextView) {
-  view = nextView === "follow" && robot === "arm" ? "orbit" : nextView;
-  const preset = cameraPoints[robot];
+  view = nextView === "follow" && !drivable() ? "orbit" : nextView;
+  const preset = cameraPoints[robot] ?? cameraPoints.dog;
   if (view === "follow") {
-    orbit.target.set(dogState.x, kit.ground(dogState.x, dogState.z) + .73, dogState.z);
+    trackPosition(orbit.target);
     camera.position.copy(orbit.target).add(new THREE.Vector3(3.35, 2.10, 3.45));
   } else {
     orbit.target.set(...preset.focus);
     camera.position.set(...preset[view]);
   }
-  if (viewport.clientWidth < 560 && view === "orbit") camera.position.sub(orbit.target).multiplyScalar(1.2).add(orbit.target);
+  if (viewport.clientWidth < 560 && view === "orbit") camera.position.sub(orbit.target).multiplyScalar(robot === "fleet" ? 1.34 : 1.2).add(orbit.target);
   orbit.update();
   $$("[data-view]").forEach((button) => button.setAttribute("aria-pressed", button.dataset.view === view));
+}
+
+function drivable() {
+  return robot === "dog" || mobileRobots.includes(robot);
+}
+
+function trackPosition(target) {
+  if (robot === "dog") target.set(dogState.x, kit.ground(dogState.x, dogState.z) + .73, dogState.z);
+  else target.set(kit.state.x, kit.state.height + .70, kit.state.z);
 }
 
 function placeDriveControls() {
@@ -112,7 +132,7 @@ function placeDriveControls() {
   const docked = mobileLayout.matches;
   if (docked) dock.append(directionPad);
   else $("#dog-controls").prepend(directionPad);
-  dock.hidden = !docked || robot !== "dog" || mode !== "manual";
+  dock.hidden = !docked || !drivable() || mode !== "manual";
 }
 
 function syncJog() {
@@ -133,14 +153,19 @@ function syncControls() {
   $$("[data-mode]").forEach((button) => button.setAttribute("aria-pressed", button.dataset.mode === mode));
   const manual = mode === "manual";
   $("#auto-controls").hidden = manual;
+  $("#mode-picker").hidden = robot === "fleet";
   $("#arm-controls").hidden = !manual || robot !== "arm";
-  $("#dog-controls").hidden = !manual || robot !== "dog";
-  $('[data-view="follow"]').hidden = robot !== "dog";
+  $("#dog-controls").hidden = !manual || !drivable();
+  $("#altitude-control").hidden = robot !== "drone";
+  $('[data-view="follow"]').hidden = !drivable();
+  $("#fleet-board").hidden = robot !== "fleet";
+  $("#scan").textContent = ["arm", "dog", "rover"].includes(robot) ? "가까운 설비 점검" : "현재 지점 작업 실행";
   placeDriveControls();
   $("#manual-hint").hidden = !manual;
   $("#manual-hint").textContent = robot === "arm"
     ? "부품 위로 이동한 뒤 툴을 내려 집으세요. 부품을 잡은 상태에서 다시 누르면 목표 지그 위로 이동합니다."
-    : "방향 버튼을 누르고 있거나 W/A/S/D 및 방향키를 사용하세요. 점검 표시 가까이에서 점검을 실행하세요.";
+    : "W/A/S/D, 방향키 또는 화면 방향 버튼으로 이동하세요. 표시 지점에서 작업을 실행하세요."
+      + (robot === "drone" ? " 비행 높이도 조절할 수 있습니다." : "");
   $("#scenario-title").textContent = scenarios[id].title;
   $("#scenario-description").textContent = scenarios[id].description;
   $("#stage-title").textContent = scenarios[id].stage;
@@ -175,6 +200,7 @@ function reset(resetCamera = false) {
   elapsed = 0;
   stage = 0;
   stageTime = 0;
+  mobileWorkTime = 0;
   payload = null;
   gripping = false;
   clearDrive();
@@ -185,15 +211,55 @@ function reset(resetCamera = false) {
     kit.arm.pose(pose.reach, pose.y, pose.yaw, false);
     syncJog();
     buildArmPlan();
-  } else {
+  } else if (robot === "dog") {
     kit = dogCourse(world, id);
     checked = new Set();
     dogState = { x: kit.home[0], z: kit.home[1], yaw: 0, velocity: 0, turning: 0, scanning: false, scanTime: 0 };
     kit.dog.pose(dogState.x, dogState.z, 0, 0, 0, 0);
+  } else if (robot === "fleet") {
+    kit = id === "line" ? productionLine(world) : mixedFleet(world);
+    prepareBoard();
+  } else {
+    kit = makeMobileTask(world, robot);
+    altitude.value = ".36";
+    $("#altitude-value").value = "0.36 m";
   }
   if (resetCamera) useView(view);
   syncControls();
   announce(mode === "auto" ? "시작을 누르면 시나리오를 실행합니다." : "직접 조작할 준비가 되었습니다.");
+}
+
+function prepareBoard() {
+  lastFleetEvent = kit.event;
+  fleetEntries = kit.workers.map(({ name }) => {
+    const cell = document.createElement("div");
+    const title = document.createElement("span");
+    const state = document.createElement("strong");
+    title.textContent = name;
+    cell.append(title, state);
+    return { cell, state };
+  });
+  $("#fleet-board").replaceChildren(...fleetEntries.map(({ cell }) => cell));
+  updateFleetBoard();
+}
+
+function updateFleetBoard() {
+  kit.workers.forEach(({ status }, index) => {
+    if (fleetEntries[index].state.textContent !== status) fleetEntries[index].state.textContent = status;
+  });
+}
+
+function updateFleet(dt) {
+  if (!running) return;
+  const previousSignal = kit.signal;
+  kit.update(dt);
+  complete = kit.complete;
+  updateFleetBoard();
+  if (lastFleetEvent !== kit.event) {
+    lastFleetEvent = kit.event;
+    announce(complete === scenarios[id].goals ? kit.event + " 전체 루틴을 완료했습니다." : kit.event);
+  }
+  if (kit.signal !== previousSignal) stopAtStep();
 }
 
 function buildArmPlan() {
@@ -318,13 +384,18 @@ function dogScan(index) {
   stopAtStep();
 }
 
+function driverCommand(speedFactor = 1) {
+  const inputs = [...driveInputs.values()];
+  const velocity = (Number(inputs.includes("forward")) - Number(inputs.includes("back")) * .7) * speedFactor;
+  const turning = (Number(inputs.includes("left")) - Number(inputs.includes("right"))) * 1.85;
+  return { velocity, turning };
+}
+
 function updateDog(dt) {
   let velocity = 0, turning = 0;
   const state = dogState;
   if (mode === "manual") {
-    const inputs = [...driveInputs.values()];
-    velocity = Number(inputs.includes("forward")) - Number(inputs.includes("back")) * .70;
-    turning = (Number(inputs.includes("left")) - Number(inputs.includes("right"))) * 1.85;
+    ({ velocity, turning } = driverCommand());
   } else if (running) {
     const [x, z] = kit.stations[complete];
     const dx = x - state.x, dz = z - state.z;
@@ -359,6 +430,54 @@ function updateDog(dt) {
   kit.dog.pose(state.x, state.z, state.yaw, state.velocity, state.turning, dt);
 }
 
+function finishMobile() {
+  announce(kit.finish(complete) + (complete + 1 >= kit.steps.length ? " 전체 작업을 완료했습니다." : ""));
+  complete++;
+  mobileWorkTime = 0;
+  kit.state.working = false;
+  stopAtStep();
+}
+
+function updateMobile(dt) {
+  const { state, steps, model } = kit;
+  if (mode === "manual") {
+    const { velocity, turning } = driverCommand(robot === "drone" ? 1.48 : robot === "amr" ? 1.24 : .98);
+    const height = robot === "drone" ? Number(altitude.value) : 0;
+    const flying = robot !== "drone" || height > .42 || state.height > .45;
+    driveMobile(state, flying ? velocity : 0, turning, height, dt, 4.55, kit.free);
+    if (mobileWorkTime > 0) {
+      mobileWorkTime = Math.max(0, mobileWorkTime - dt);
+      state.working = mobileWorkTime > 0;
+    }
+  } else if (running) {
+    const step = steps[complete];
+    if (navigateMobile(state, step, dt, 4.55, robot === "drone" ? 1.7 : 1.22, kit.free)) {
+      state.working = true;
+      mobileWorkTime += dt;
+      kit.markers[complete].material.opacity = .68 + Math.sin(mobileWorkTime * 9) * .19;
+      if (mobileWorkTime > .73) {
+        kit.markers[complete].material.opacity = .8;
+        finishMobile();
+      }
+    }
+  }
+  model.pose(state, dt);
+}
+
+function manualMobileWork() {
+  const step = kit.steps[complete];
+  if (!step) return;
+  const { state } = kit;
+  if (Math.hypot(step.x - state.x, step.z - state.z) > .74 || Math.abs((step.height ?? 0) - state.height) > .36 ||
+      Math.abs(state.velocity) > .3) {
+    announce("주황색 지점에 멈춘 뒤 작업을 실행하세요." + (robot === "drone" ? " 표시 높이 " + step.height.toFixed(2) + " m에 맞춰 주세요." : ""));
+    return;
+  }
+  finishMobile();
+  mobileWorkTime = .64;
+  state.working = true;
+}
+
 function clearDrive() {
   driveInputs.clear();
   $$("[data-drive]").forEach((button) => button.classList.remove("is-held"));
@@ -371,6 +490,8 @@ function updateReadouts() {
   else if (mode === "manual") stageText = "직접 조작";
   else if (robot === "arm" && (running || elapsed)) stageText = plan[stage]?.label ?? "대기";
   else if (robot === "dog" && (running || elapsed)) stageText = dogState?.scanning ? "센서 판독" : "점검 지점으로 이동";
+  else if (robot === "fleet" && (running || elapsed)) stageText = "협업 공정 진행";
+  else if (mobileRobots.includes(robot) && (running || elapsed)) stageText = kit?.steps[complete]?.label ?? "대기";
   if (!running && elapsed && mode === "auto" && !finished) stageText = "정지 · " + stageText;
   const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
   const seconds = String(Math.floor(elapsed % 60)).padStart(2, "0");
@@ -392,12 +513,15 @@ function tick(timestamp) {
   const time = dt * (mode === "auto" ? Number(speed.value) : 1);
   const manualMoving = mode === "manual" && (robot === "arm"
     ? Math.abs(pose.reach - requestPose.reach) + Math.abs(pose.y - requestPose.y) + Math.abs(angleDifference(pose.yaw, requestPose.yaw)) > .015
-    : driveInputs.size > 0);
+    : driveInputs.size > 0 || (robot === "drone" && Math.abs(kit.state.height - Number(altitude.value)) > .033));
   if (running || manualMoving) elapsed += time;
   if (robot === "arm") updateArm(time);
-  else updateDog(time);
+  else if (robot === "dog") updateDog(time);
+  else if (robot === "fleet") updateFleet(time);
+  else updateMobile(time);
   if (view === "follow") {
-    const desired = new THREE.Vector3(dogState.x, kit.ground(dogState.x, dogState.z) + .73, dogState.z);
+    const desired = new THREE.Vector3();
+    trackPosition(desired);
     const offset = desired.sub(orbit.target).multiplyScalar(1 - Math.exp(-dt * 5));
     camera.position.add(offset);
     orbit.target.add(offset);
@@ -410,9 +534,17 @@ function tick(timestamp) {
 function start(advanceOnce) {
   running = advanceOnce || !running;
   oneStep = advanceOnce;
-  if (running) announce(advanceOnce ? (robot === "dog" ? "다음 점검 지점까지 이동합니다." : "다음 동작 한 단계를 실행합니다.") : "시나리오 실행 중입니다.");
+  if (running) announce(advanceOnce ? "다음 작업 단계까지 실행합니다." : "시나리오 실행 중입니다.");
   else announce("시뮬레이션을 일시정지했습니다.");
   updateReadouts();
+}
+
+function saveSelection() {
+  const url = new URL(location.href);
+  url.searchParams.set("robot", robot);
+  if (id === defaults[robot]) url.searchParams.delete("scenario");
+  else url.searchParams.set("scenario", id);
+  history.replaceState(null, "", url);
 }
 
 loadScenarios();
@@ -423,10 +555,9 @@ if (initialize()) {
   $$("[data-robot]").forEach((button) => button.addEventListener("click", () => {
     if (robot === button.dataset.robot) return;
     robot = button.dataset.robot;
-    id = robot === "arm" ? "sort" : "patrol";
-    const url = new URL(location.href);
-    url.searchParams.set("robot", robot);
-    history.replaceState(null, "", url);
+    id = defaults[robot];
+    if (robot === "fleet") mode = "auto";
+    saveSelection();
     loadScenarios();
     reset(true);
   }));
@@ -437,11 +568,12 @@ if (initialize()) {
   }));
   $$("[data-view]").forEach((button) => button.addEventListener("click", () => useView(button.dataset.view)));
   mobileLayout.addEventListener("change", () => { clearDrive(); placeDriveControls(); });
-  select.addEventListener("change", () => { id = select.value; reset(); });
+  select.addEventListener("change", () => { id = select.value; saveSelection(); reset(); });
   $("#reset").addEventListener("click", () => reset());
   $("#run").addEventListener("click", () => start(false));
   $("#step").addEventListener("click", () => start(true));
   speed.addEventListener("input", () => { $("#speed-value").value = Number(speed.value).toFixed(2).replace(/0$/, "") + "×"; });
+  altitude.addEventListener("input", () => { $("#altitude-value").value = Number(altitude.value).toFixed(2) + " m"; });
   for (const slider of Object.values(jog)) slider.addEventListener("input", () => {
     requestPose = { yaw: Number(jog.yaw.value) * radians, reach: Number(jog.reach.value), y: Number(jog.y.value) };
     updateJogLabels();
@@ -462,6 +594,10 @@ if (initialize()) {
     syncGrip();
   });
   $("#scan").addEventListener("click", () => {
+    if (robot !== "dog") {
+      manualMobileWork();
+      return;
+    }
     const index = kit.stations.findIndex(([x, z], i) => !checked.has(i) && Math.hypot(x - dogState.x, z - dogState.z) < .84);
     if (index < 0) announce("아직 점검하지 않은 표시 지점 가까이로 이동하세요.");
     else dogScan(index);
@@ -485,10 +621,10 @@ if (initialize()) {
   });
   addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
-    if (robot !== "dog" || mode !== "manual" || !dogKeys[key] || event.altKey || event.ctrlKey || event.metaKey ||
+    if (!drivable() || mode !== "manual" || !Object.hasOwn(driveKeys, key) || event.altKey || event.ctrlKey || event.metaKey ||
         event.target.matches("input, select, textarea, [contenteditable]")) return;
     event.preventDefault();
-    driveInputs.set(key, dogKeys[key]);
+    driveInputs.set(key, driveKeys[key]);
   });
   addEventListener("keyup", (event) => driveInputs.delete(event.key.toLowerCase()));
   addEventListener("blur", clearDrive);
