@@ -8,7 +8,7 @@ const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const cruiseHeight = 2.06;
 
-function armWorker(scene, x, z, name) {
+export function armWorker(scene, x, z, name) {
   const pivot = group(scene, x, 0, z);
   const arm = makeArm(pivot);
   const startPose = { reach: 1.55, y: 2.55, yaw: Math.PI / 2 };
@@ -16,7 +16,7 @@ function armWorker(scene, x, z, name) {
   return { pivot, arm, name, pose: startPose, job: null, status: "작업 대기" };
 }
 
-function localPose(worker, position, height = position.y) {
+export function localPose(worker, position, height = position.y) {
   const x = position.x - worker.pivot.position.x, z = position.z - worker.pivot.position.z;
   return { reach: Math.hypot(x, z), y: height, yaw: Math.atan2(-z, x) };
 }
@@ -32,11 +32,15 @@ function transfer(worker, part, target, verb, finish, inspect, clearSource) {
   if (inspect) actions.push({ time: .56 });
   actions.push({ time: .84, pose: aboveTarget }, { time: .57, pose: localPose(worker, target) },
     { time: .25, drop: true }, { time: .57, pose: aboveTarget });
-  worker.job = { part, target, actions, finish, index: 0, elapsed: 0, holding: false, from: { ...worker.pose } };
-  worker.status = verb;
+  startArmMotion(worker, { part, target, actions, finish, holding: false }, verb);
 }
 
-function updateTransfer(worker, dt) {
+export function startArmMotion(worker, job, status) {
+  worker.job = { ...job, index: 0, elapsed: 0, from: { ...worker.pose } };
+  worker.status = status;
+}
+
+export function updateTransfer(worker, dt) {
   if (!worker.job) return;
   const { job } = worker;
   const action = job.actions[job.index];

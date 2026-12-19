@@ -5,6 +5,9 @@ import { disposeMarkers } from "./simulation-models.js";
 import { mobileRobots } from "./mobile-robots.js";
 import { driveMobile, fleetScenarios, makeMobileTask, mobileScenarios, navigateMobile } from "./mobile-tasks.js";
 import { mixedFleet, productionLine } from "./fleet-simulation.js";
+import { createCustomRoutine } from "./custom-routine.js";
+import { customScenario } from "./routine-config.js";
+import { openRoutineEditor, savedRoutine } from "./routine-editor.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -29,7 +32,7 @@ const mobileLayout = matchMedia("(max-width: 520px)");
 const speed = $("#speed");
 const jog = { yaw: $("#jog-yaw"), reach: $("#jog-reach"), y: $("#jog-lift") };
 const driveInputs = new Map();
-const scenarios = { ...originalScenarios, ...mobileScenarios, ...fleetScenarios };
+const scenarios = { ...originalScenarios, ...mobileScenarios, ...fleetScenarios, custom: customScenario };
 const defaults = { arm: "sort", dog: "patrol", humanoid: "handling", amr: "delivery", drone: "aerial", rover: "undercarriage", fleet: "line" };
 const params = new URLSearchParams(location.search);
 const requestedRobot = params.get("robot");
@@ -49,6 +52,8 @@ let plan = [], firstPose, pose, requestPose, gripping = false, payload = null;
 let dogState, checked = new Set();
 let lastTimestamp, lastReadout = "";
 let fleetEntries = [], lastFleetEvent = "", mobileWorkTime = 0;
+let appliedRoutine = savedRoutine();
+let editor;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x323c45);
@@ -57,6 +62,40 @@ const camera = new THREE.PerspectiveCamera(40, 1, .08, 65);
 
 function announce(message) {
   $("#event").textContent = message;
+}
+
+function enableFullscreen() {
+  const workspace = $("#lab-workspace");
+  const button = $("#fullscreen");
+  function active() {
+    return document.fullscreenElement === workspace || workspace.classList.contains("is-expanded");
+  }
+  function syncFullscreen() {
+    button.setAttribute("aria-pressed", active());
+    button.querySelector("span").textContent = active() ? "전체보기 닫기" : "전체보기";
+  }
+  document.addEventListener("fullscreenchange", syncFullscreen);
+  button.addEventListener("click", async () => {
+    if (document.fullscreenElement === workspace) {
+      await document.exitFullscreen();
+    } else if (workspace.classList.contains("is-expanded")) {
+      workspace.classList.remove("is-expanded");
+    } else {
+      try {
+        if (!workspace.requestFullscreen) throw new Error("Fullscreen API unavailable");
+        await workspace.requestFullscreen();
+      } catch {
+        workspace.classList.add("is-expanded");
+      }
+    }
+    syncFullscreen();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !workspace.classList.contains("is-expanded")) return;
+    workspace.classList.remove("is-expanded");
+    syncFullscreen();
+    button.focus();
+  });
 }
 
 function initialize() {
@@ -159,6 +198,8 @@ function syncControls() {
   $("#altitude-control").hidden = robot !== "drone";
   $('[data-view="follow"]').hidden = !drivable();
   $("#fleet-board").hidden = robot !== "fleet";
+  $("#edit-routine-link").hidden = robot !== "fleet";
+  editor?.show(id === "custom");
   $("#scan").textContent = ["arm", "dog", "rover"].includes(robot) ? "가까운 설비 점검" : "현재 지점 작업 실행";
   placeDriveControls();
   $("#manual-hint").hidden = !manual;
@@ -217,7 +258,8 @@ function reset(resetCamera = false) {
     dogState = { x: kit.home[0], z: kit.home[1], yaw: 0, velocity: 0, turning: 0, scanning: false, scanTime: 0 };
     kit.dog.pose(dogState.x, dogState.z, 0, 0, 0, 0);
   } else if (robot === "fleet") {
-    kit = id === "line" ? productionLine(world) : mixedFleet(world);
+    kit = id === "custom" ? createCustomRoutine(world, appliedRoutine)
+      : id === "line" ? productionLine(world) : mixedFleet(world);
     prepareBoard();
   } else {
     kit = makeMobileTask(world, robot);
@@ -257,7 +299,12 @@ function updateFleet(dt) {
   updateFleetBoard();
   if (lastFleetEvent !== kit.event) {
     lastFleetEvent = kit.event;
-    announce(complete === scenarios[id].goals ? kit.event + " 전체 루틴을 완료했습니다." : kit.event);
+    announce(complete === goalCount() ? kit.event + " 전체 루틴을 완료했습니다." : kit.event);
+  }
+  if (kit.stalled) {
+    running = false;
+    oneStep = false;
+    return;
   }
   if (kit.signal !== previousSignal) stopAtStep();
 }
@@ -366,10 +413,14 @@ function updateArm(dt) {
 }
 
 function stopAtStep() {
-  if (oneStep || complete >= scenarios[id].goals) {
+  if (oneStep || complete >= goalCount()) {
     running = false;
     oneStep = false;
   }
+}
+
+function goalCount() {
+  return scenarios[id].goals ?? kit?.total ?? 0;
 }
 
 function dogScan(index) {
@@ -484,18 +535,21 @@ function clearDrive() {
 }
 
 function updateReadouts() {
-  const finished = complete >= scenarios[id].goals;
+  const goal = goalCount();
+  const finished = goal > 0 && complete >= goal;
+  const stalled = id === "custom" && kit?.stalled;
   let stageText = "대기";
   if (finished) stageText = "완료";
+  else if (stalled) stageText = "작업 순서 확인";
   else if (mode === "manual") stageText = "직접 조작";
   else if (robot === "arm" && (running || elapsed)) stageText = plan[stage]?.label ?? "대기";
   else if (robot === "dog" && (running || elapsed)) stageText = dogState?.scanning ? "센서 판독" : "점검 지점으로 이동";
   else if (robot === "fleet" && (running || elapsed)) stageText = "협업 공정 진행";
   else if (mobileRobots.includes(robot) && (running || elapsed)) stageText = kit?.steps[complete]?.label ?? "대기";
-  if (!running && elapsed && mode === "auto" && !finished) stageText = "정지 · " + stageText;
+  if (!running && elapsed && mode === "auto" && !finished && !stalled) stageText = "정지 · " + stageText;
   const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
   const seconds = String(Math.floor(elapsed % 60)).padStart(2, "0");
-  const progress = complete + " / " + scenarios[id].goals;
+  const progress = complete + " / " + (goal || "–");
   const snapshot = [stageText, minutes, seconds, progress, mode, running].join("|");
   if (snapshot === lastReadout) return;
   lastReadout = snapshot;
@@ -503,8 +557,8 @@ function updateReadouts() {
   $("#elapsed").textContent = minutes + ":" + seconds;
   $("#progress").textContent = progress;
   $("#run").innerHTML = running ? '일시정지 <span aria-hidden="true">Ⅱ</span>' : elapsed ? '계속 <span aria-hidden="true">▸</span>' : '시작 <span aria-hidden="true">▸</span>';
-  $("#run").disabled = finished;
-  $("#step").disabled = running || finished;
+  $("#run").disabled = finished || Boolean(stalled);
+  $("#step").disabled = running || finished || Boolean(stalled);
 }
 
 function tick(timestamp) {
@@ -549,7 +603,17 @@ function saveSelection() {
 
 loadScenarios();
 syncControls();
+enableFullscreen();
 if (initialize()) {
+  editor = openRoutineEditor(appliedRoutine, (routine, run) => {
+    appliedRoutine = routine;
+    reset();
+    if (run) {
+      start(false);
+      $("#lab-workspace").scrollIntoView({ block: "start" });
+      $("#run").focus({ preventScroll: true });
+    }
+  });
   reset(true);
   renderer.setAnimationLoop(tick);
   $$("[data-robot]").forEach((button) => button.addEventListener("click", () => {
@@ -569,6 +633,15 @@ if (initialize()) {
   $$("[data-view]").forEach((button) => button.addEventListener("click", () => useView(button.dataset.view)));
   mobileLayout.addEventListener("change", () => { clearDrive(); placeDriveControls(); });
   select.addEventListener("change", () => { id = select.value; saveSelection(); reset(); });
+  $("#edit-routine-link").addEventListener("click", () => {
+    if (id !== "custom") {
+      id = "custom";
+      select.value = id;
+      saveSelection();
+      reset();
+    }
+    $("#editor-title").focus({ preventScroll: true });
+  });
   $("#reset").addEventListener("click", () => reset());
   $("#run").addEventListener("click", () => start(false));
   $("#step").addEventListener("click", () => start(true));

@@ -1,0 +1,196 @@
+import { actions, eligibleStations, exampleRoutine, initialPosition, mapLimits, newTask, routineRobots,
+  stationSpecs, usesStation, validateRoutine, workerName } from "./routine-config.js";
+
+const storageKey = "nexa.custom-routine.v1";
+const get = (id) => document.getElementById(id);
+const option = (label, value, active) => new Option(label, value, false, active === value);
+
+export function savedRoutine() {
+  try {
+    const routine = JSON.parse(localStorage.getItem(storageKey));
+    if (routine && !validateRoutine(routine)) return routine;
+  } catch {
+    // The editor can still run when browser storage is unavailable.
+  }
+  return exampleRoutine();
+}
+
+export function openRoutineEditor(initial, apply) {
+  let draft = structuredClone(initial);
+  let current = 0;
+  const panel = get("routine-editor");
+  const map = get("editor-map");
+  const roster = get("active-worker");
+  const type = get("new-worker");
+  const list = get("worker-tasks");
+  const xInput = get("worker-x");
+  const zInput = get("worker-z");
+  const feedback = get("editor-feedback");
+
+  function message(text, error = false) {
+    feedback.textContent = text;
+    feedback.classList.toggle("is-error", error);
+  }
+
+  function pending() {
+    message("편집 내용을 실행 화면에 반영하려면 배치 적용을 누르세요.");
+  }
+
+  function marker(css, title, x, z) {
+    const element = document.createElement("span");
+    element.className = css;
+    element.textContent = title;
+    element.style.left = (x / mapLimits.x + 1) * 50 + "%";
+    element.style.top = (z / mapLimits.z + 1) * 50 + "%";
+    return element;
+  }
+
+  function redrawMap() {
+    const pins = Object.values(stationSpecs).map((station) => marker("editor-pin", station.name, station.x, station.z));
+    const units = draft.workers.flatMap((worker, index) => Number.isFinite(worker.x) && Number.isFinite(worker.z)
+      ? [marker("editor-marker" + (index === current ? " is-active" : ""), String(index + 1), worker.x, worker.z)] : []);
+    map.replaceChildren(...pins, ...units);
+  }
+
+  function taskRow(step, index, worker) {
+    const row = document.createElement("li");
+    const number = document.createElement("span");
+    number.className = "task-index";
+    number.textContent = String(index + 1);
+    const action = document.createElement("select");
+    action.setAttribute("aria-label", (index + 1) + "번 작업 유형");
+    action.replaceChildren(...routineRobots[worker.type].actions.map((key) => option(actions[key], key, step.action)));
+    action.addEventListener("change", () => {
+      step.action = action.value;
+      if (!eligibleStations(step.action).some(([key]) => key === step.station)) step.station = "buffer";
+      renderSteps(index, "select");
+      pending();
+    });
+    const target = document.createElement("div");
+    target.className = "task-target";
+    const numeric = (name, value, min, max, increment, key) => {
+      const label = document.createElement("label");
+      label.textContent = name + " ";
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = min;
+      input.max = max;
+      input.step = increment;
+      input.value = value;
+      input.setAttribute("aria-label", (index + 1) + "번 " + name);
+      input.addEventListener("input", () => { step[key] = input.valueAsNumber; pending(); });
+      label.append(input);
+      return label;
+    };
+    if (usesStation(step.action)) {
+      const station = document.createElement("select");
+      station.setAttribute("aria-label", (index + 1) + "번 대상 위치");
+      station.replaceChildren(...eligibleStations(step.action).map(([key, spec]) => option(spec.name, key, step.station)));
+      station.addEventListener("change", () => { step.station = station.value; pending(); });
+      target.append(station);
+      if (worker.type === "drone") target.append(numeric("고도 (m)", step.altitude, .5, 4.2, .1, "altitude"));
+    } else target.append(numeric("대기 (초)", step.seconds, .25, 30, .25, "seconds"));
+    const rowActions = document.createElement("div");
+    rowActions.className = "task-actions";
+    for (const [symbol, label, offset] of [["↑", "위로 이동", -1], ["↓", "아래로 이동", 1], ["×", "삭제", 0]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = symbol;
+      button.setAttribute("aria-label", (index + 1) + "번 작업 " + label);
+      const destination = index + offset;
+      button.disabled = destination < 0 || destination >= worker.tasks.length;
+      button.addEventListener("click", () => {
+        const [item] = worker.tasks.splice(index, 1);
+        if (offset) worker.tasks.splice(destination, 0, item);
+        renderSteps(Math.min(destination, worker.tasks.length - 1), "select");
+        if (worker.tasks.length === 0) get("add-task").focus();
+        pending();
+      });
+      rowActions.append(button);
+    }
+    row.append(number, action, target, rowActions);
+    return row;
+  }
+
+  function renderSteps(focusIndex, selector) {
+    const worker = draft.workers[current];
+    list.replaceChildren(...worker.tasks.map((step, index) => taskRow(step, index, worker)));
+    get("add-task").disabled = worker.tasks.length >= 12;
+    if (focusIndex >= 0) list.children[focusIndex]?.querySelector(selector)?.focus();
+  }
+
+  function render() {
+    const worker = draft.workers[current];
+    roster.replaceChildren(...draft.workers.map((item, index) => option(workerName(item, index), String(index), String(current))));
+    xInput.value = Number.isFinite(worker.x) ? worker.x : "";
+    zInput.value = Number.isFinite(worker.z) ? worker.z : "";
+    get("add-worker").disabled = draft.workers.length >= 8;
+    get("remove-worker").disabled = draft.workers.length < 2;
+    renderSteps();
+    redrawMap();
+  }
+
+  type.replaceChildren(...Object.entries(routineRobots).map(([key, spec]) => option(spec.name, key, "arm")));
+  get("editor-stations").replaceChildren(...Object.values(stationSpecs).map((spec) => {
+    const item = document.createElement("li");
+    item.textContent = spec.name + " (" + spec.x + ", " + spec.z + ")";
+    return item;
+  }));
+  roster.addEventListener("change", () => { current = Number(roster.value); render(); });
+  for (const [input, key] of [[xInput, "x"], [zInput, "z"]]) input.addEventListener("input", () => {
+    draft.workers[current][key] = input.valueAsNumber;
+    redrawMap();
+    pending();
+  });
+  map.addEventListener("click", (event) => {
+    const rect = map.getBoundingClientRect();
+    const worker = draft.workers[current];
+    worker.x = Math.round(((event.clientX - rect.left) / rect.width * 2 - 1) * mapLimits.x * 10) / 10;
+    worker.z = Math.round(((event.clientY - rect.top) / rect.height * 2 - 1) * mapLimits.z * 10) / 10;
+    render();
+    pending();
+  });
+  get("add-worker").addEventListener("click", () => {
+    const [x, z] = initialPosition(draft.workers);
+    current = draft.workers.length;
+    draft.workers.push({ type: type.value, x, z, tasks: [newTask(type.value)] });
+    render();
+    roster.focus();
+    pending();
+  });
+  get("remove-worker").addEventListener("click", () => {
+    draft.workers.splice(current, 1);
+    current = Math.min(current, draft.workers.length - 1);
+    render();
+    roster.focus();
+    pending();
+  });
+  get("add-task").addEventListener("click", () => {
+    const { type: product, tasks } = draft.workers[current];
+    tasks.push(newTask(product));
+    renderSteps(tasks.length - 1, "select");
+    pending();
+  });
+  get("restore-template").addEventListener("click", () => {
+    draft = exampleRoutine();
+    current = 0;
+    render();
+    pending();
+  });
+
+  for (const [button, run] of [[get("preview-routine"), false], [get("run-routine"), true]]) button.addEventListener("click", () => {
+    const error = validateRoutine(draft);
+    if (error) { message(error, true); return; }
+    const routine = structuredClone(draft);
+    let saved = true;
+    try { localStorage.setItem(storageKey, JSON.stringify(routine)); }
+    catch { saved = false; }
+    apply(routine, run);
+    message(saved ? "배치와 작업 순서를 이 브라우저에 저장했습니다." : "배치를 적용했습니다. 이 브라우저에서 저장 공간을 사용할 수 없습니다.");
+  });
+  render();
+  message("예제 또는 이 브라우저에 저장된 배치를 편집할 수 있습니다.");
+  return {
+    show(open) { panel.hidden = !open; }
+  };
+}

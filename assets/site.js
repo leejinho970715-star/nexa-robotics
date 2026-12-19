@@ -17,9 +17,14 @@ const desktopNavigation = matchMedia("(min-width: 921px)");
 
 const experienceCarousel = $(".experience-cards");
 if (window.Swiper && experienceCarousel) {
+  const carouselPanel = $(".experience-carousel");
   const carouselControls = $(".experience-carousel-controls");
+  const gauge = $(".experience-gauge-track", carouselControls);
+  const gaugeCount = $(".experience-gauge-count", carouselControls);
+  let pinnedCarousel;
+  let scrollUpdating = false;
   carouselControls.hidden = false;
-  new window.Swiper(experienceCarousel, {
+  const swiper = new window.Swiper(experienceCarousel, {
     slidesPerView: 1.16,
     spaceBetween: 13,
     grabCursor: true,
@@ -41,6 +46,48 @@ if (window.Swiper && experienceCarousel) {
       slideLabelMessage: "{{index}} / {{slidesLength}}"
     }
   });
+
+  function showSlideProgress() {
+    const total = swiper.snapGrid.length;
+    const current = swiper.snapIndex + 1;
+    gauge.setAttribute("aria-valuemax", total);
+    gauge.setAttribute("aria-valuenow", current);
+    gauge.style.setProperty("--slide-progress", current / total);
+    gaugeCount.textContent = String(current).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+  }
+
+  swiper.on("snapIndexChange", () => {
+    showSlideProgress();
+    if (scrollUpdating || !pinnedCarousel?.isActive || swiper.snapGrid.length < 2) return;
+    const { start, end } = pinnedCarousel;
+    const position = start + (end - start) * swiper.snapIndex / (swiper.snapGrid.length - 1);
+    window.scrollTo({ top: Math.min(end - 1, Math.max(start + 1, position)), behavior: "instant" });
+  });
+  swiper.on("snapGridLengthChange", showSlideProgress);
+  const slideMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  slideMotion.addEventListener("change", () => { swiper.params.speed = slideMotion.matches ? 0 : 470; });
+  showSlideProgress();
+
+  if (motion && scrollMotion) {
+    motion.registerPlugin(scrollMotion);
+    motion.matchMedia().add("(min-height: 560px) and (prefers-reduced-motion: no-preference)", () => {
+      pinnedCarousel = scrollMotion.create({
+        trigger: carouselPanel,
+        pin: true,
+        start: () => "top top+=" + ($(".site-header").offsetHeight + 14),
+        end: () => "+=" + Math.max(1, swiper.snapGrid.length - 1) * Math.min(245, innerHeight * .36),
+        invalidateOnRefresh: true,
+        onUpdate: ({ progress }) => {
+          const index = Math.round(progress * (swiper.snapGrid.length - 1));
+          if (index === swiper.snapIndex) return;
+          scrollUpdating = true;
+          swiper.slideTo(index);
+          scrollUpdating = false;
+        }
+      });
+      return () => { pinnedCarousel = null; };
+    });
+  }
 }
 
 function setMenu(open) {
