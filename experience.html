@@ -2,15 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="넥사 로보틱스의 3D 시뮬레이터에서 6가지 로봇을 조작하고 나만의 협업 공정을 실행해 보세요.">
   <title>제품 체험 | NEXA ROBOTICS</title>
   <link rel="icon" href="./assets/img/nexa-symbol.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="./assets/site.css?v=12">
-  <link rel="stylesheet" href="./assets/experience.css?v=6">
+  <link rel="stylesheet" href="./assets/experience.css?v=7">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js"}}</script>
-  <script type="module" src="./assets/experience.js?v=7"></script>
+  <script type="module" src="./assets/experience.js?v=8"></script>
 </head>
 <body class="experience">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -78,7 +78,6 @@
           <canvas id="scene-canvas" aria-label="로봇과 작업 공간의 3D 화면"></canvas>
           <p id="scene-error" class="scene-error" role="status">3D 환경을 준비하는 중입니다.</p>
           <span class="scene-help" id="scene-help" hidden>드래그로 회전 · 휠 또는 두 손가락으로 확대</span>
-          <div id="dog-drive-dock" hidden></div>
         </div>
         <div class="readouts" aria-label="시뮬레이션 상태">
           <div><span>현재 단계</span><strong id="phase">대기</strong></div>
@@ -97,35 +96,35 @@
           <option value="vision">비전 검사</option>
         </select>
         <a class="edit-routine-link button button-compact" id="edit-routine-link" href="#lab-workspace" hidden>나만의 공정 편집 <svg class="icon" aria-hidden="true"><use href="#i-up-right"/></svg></a>
+        <div id="speed-controls">
+          <label class="speed-label" for="speed">실행 속도 <output id="speed-value" for="speed">1.0×</output></label>
+          <input id="speed" type="range" min=".5" max="2" step=".25" value="1" disabled>
+        </div>
         <fieldset id="simulation-controls" aria-label="로봇 제어" disabled>
           <div class="mode-picker" id="mode-picker" role="group" aria-label="운전 모드">
             <button type="button" class="tab-button" data-mode="auto" aria-pressed="true">자동 운전</button>
             <button type="button" class="tab-button" data-mode="manual" aria-pressed="false">직접 조작</button>
           </div>
-          <div id="auto-controls">
-            <label class="speed-label" for="speed">실행 속도 <output id="speed-value" for="speed">1.0×</output></label>
-            <input id="speed" type="range" min=".5" max="2" step=".25" value="1">
-            <div class="auto-buttons">
-              <button type="button" id="run" class="button button-compact"><span>시작</span><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
-              <button type="button" id="step" class="tab-button" title="한 단계만 실행">한 단계</button>
-            </div>
+          <div id="auto-controls" class="auto-buttons">
+            <button type="button" id="run" class="button button-compact"><span>시작</span><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+            <button type="button" id="step" class="tab-button" title="한 단계만 실행">한 단계</button>
           </div>
           <div id="arm-controls" class="jog-controls" hidden>
-            <label for="jog-yaw">베이스 회전 <output id="yaw-value"></output></label>
-            <input id="jog-yaw" type="range" min="-180" max="180" value="132">
-            <label for="jog-reach">전후 거리 <output id="reach-value"></output></label>
-            <input id="jog-reach" type="range" min=".75" max="3.15" step=".02" value="2.15">
-            <label for="jog-lift">툴 높이 <output id="lift-value"></output></label>
-            <input id="jog-lift" type="range" min="1.03" max="3.38" step=".02" value="2.7">
+            <div><label for="jog-yaw">베이스 회전 <output id="yaw-value"></output></label>
+              <input id="jog-yaw" type="range" min="-180" max="180" value="132"></div>
+            <div><label for="jog-reach">전후 거리 <output id="reach-value"></output></label>
+              <input id="jog-reach" type="range" min=".75" max="3.15" step=".02" value="2.15"></div>
+            <div><label for="jog-lift">툴 높이 <output id="lift-value"></output></label>
+              <input id="jog-lift" type="range" min="1.03" max="3.38" step=".02" value="2.7"></div>
             <div class="manual-actions">
               <button type="button" id="grip" class="tab-button" aria-pressed="false">그리퍼 닫기</button>
               <button type="button" id="align" class="tab-button">부품 위로 이동</button>
             </div>
           </div>
-          <div id="dog-controls" hidden>
-            <div class="direction-pad" role="group" aria-label="사족보행 로봇 조작">
-              <button type="button" class="control-button" data-drive="forward" aria-label="전진">↑</button>
+          <div id="drive-controls" hidden>
+            <div class="direction-pad" role="group" aria-label="이동 방향 조작">
               <button type="button" class="control-button" data-drive="left" aria-label="왼쪽 회전">↶</button>
+              <button type="button" class="control-button" data-drive="forward" aria-label="전진">↑</button>
               <button type="button" class="control-button" data-drive="back" aria-label="후진">↓</button>
               <button type="button" class="control-button" data-drive="right" aria-label="오른쪽 회전">↷</button>
             </div>

@@ -25,15 +25,15 @@ const ease = (t) => t * t * t * (10 + t * (-15 + t * 6));
 
 const canvas = $("#scene-canvas");
 const viewport = $("#viewport");
+const workspace = $("#lab-workspace");
 const select = $("#scenario");
 const runButton = $("#run");
 const runLabel = runButton.querySelector("span");
 const runIcon = runButton.querySelector("use");
 const controlsPanel = $("#simulation-controls");
-const directionPad = $(".direction-pad");
 const altitude = $("#altitude");
 const audio = simulationAudio($("#simulator-sound"));
-const mobileLayout = matchMedia("(max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-width: 850px)");
+const mobileLayout = matchMedia("(max-width: 600px), (pointer: coarse) and (max-width: 1024px)");
 const touchControls = matchMedia("(pointer: coarse)");
 const speed = $("#speed");
 const jog = { yaw: $("#jog-yaw"), reach: $("#jog-reach"), y: $("#jog-lift") };
@@ -60,6 +60,7 @@ let lastTimestamp, lastReadout = "";
 let fleetEntries = [], lastFleetEvent = "", mobileWorkTime = 0;
 let appliedRoutine = savedRoutine();
 let editor, placement;
+let viewerVisible = false;
 let customPreview = id === "custom", placementEditing = customPreview, placementTool = "move";
 
 const scene = new THREE.Scene();
@@ -71,15 +72,16 @@ function announce(message) {
   $("#event").textContent = message;
 }
 
+function fullscreenActive() {
+  return document.fullscreenElement === workspace || workspace.classList.contains("is-expanded");
+}
+
 function enableFullscreen() {
-  const workspace = $("#lab-workspace");
   const button = $("#fullscreen");
-  function active() {
-    return document.fullscreenElement === workspace || workspace.classList.contains("is-expanded");
-  }
   function syncFullscreen() {
-    button.setAttribute("aria-pressed", active());
-    button.querySelector("span").textContent = active() ? "전체보기 닫기" : "전체보기";
+    button.setAttribute("aria-pressed", fullscreenActive());
+    button.querySelector("span").textContent = fullscreenActive() ? "전체보기 닫기" : "전체보기";
+    syncMobileControls();
   }
   document.addEventListener("fullscreenchange", syncFullscreen);
   button.addEventListener("click", async () => {
@@ -144,6 +146,7 @@ function initialize() {
     renderer.setSize(clientWidth, clientHeight, false);
   }).observe(viewport);
   controlsPanel.disabled = false;
+  speed.disabled = false;
   $("#scene-error").hidden = true;
   $("#scene-help").hidden = false;
   return true;
@@ -173,12 +176,29 @@ function trackPosition(target) {
   else target.set(kit.state.x, kit.state.height + .70, kit.state.z);
 }
 
-function placeDriveControls() {
-  const dock = $("#dog-drive-dock");
-  const docked = mobileLayout.matches;
-  if (docked) dock.append(directionPad);
-  else $("#dog-controls").prepend(directionPad);
-  dock.hidden = !docked || !drivable() || mode !== "manual";
+function syncMobileControls() {
+  const docked = !controlsPanel.disabled && mobileLayout.matches && (viewerVisible || fullscreenActive());
+  workspace.classList.toggle("has-control-dock", docked);
+  if (docked) workspace.style.setProperty("--control-dock-height", controlsPanel.offsetHeight + "px");
+}
+
+function enableMobileControls() {
+  new IntersectionObserver(([entry]) => {
+    viewerVisible = viewerVisible ? entry.intersectionRatio > .10 : entry.intersectionRatio >= .23;
+    syncMobileControls();
+  }, { rootMargin: "0px 0px -76px 0px", threshold: [.10, .23] }).observe(viewport);
+  new ResizeObserver(syncMobileControls).observe(controlsPanel);
+  mobileLayout.addEventListener("change", () => { clearDrive(); syncMobileControls(); });
+}
+
+function showMobileScene() {
+  if (!mobileLayout.matches || fullscreenActive()) return;
+  const viewer = viewport.getBoundingClientRect();
+  const status = $(".readouts").getBoundingClientRect();
+  const docked = workspace.classList.contains("has-control-dock");
+  if (viewer.top < 0 || status.bottom > innerHeight - (docked ? controlsPanel.offsetHeight : 100)) {
+    workspace.scrollIntoView({ block: "start", behavior: "instant" });
+  }
 }
 
 function syncJog() {
@@ -199,9 +219,10 @@ function syncControls() {
   $$("[data-mode]").forEach((button) => button.setAttribute("aria-pressed", button.dataset.mode === mode));
   const manual = mode === "manual";
   $("#auto-controls").hidden = manual;
+  $("#speed-controls").hidden = manual;
   $("#mode-picker").hidden = robot === "fleet";
   $("#arm-controls").hidden = !manual || robot !== "arm";
-  $("#dog-controls").hidden = !manual || !drivable();
+  $("#drive-controls").hidden = !manual || !drivable();
   $("#altitude-control").hidden = robot !== "drone";
   $('[data-view="follow"]').hidden = !drivable();
   $("#fleet-board").hidden = robot !== "fleet";
@@ -209,7 +230,6 @@ function syncControls() {
   editor?.show(id === "custom");
   syncPlacement();
   $("#scan span").textContent = ["arm", "dog", "rover"].includes(robot) ? "가까운 설비 점검" : "현재 지점 작업 실행";
-  placeDriveControls();
   $("#manual-hint").hidden = !manual;
   $("#manual-hint").textContent = robot === "arm"
     ? "부품 위로 이동한 뒤 툴을 내려 집으세요. 부품을 잡은 상태에서 다시 누르면 목표 지그 위로 이동합니다."
@@ -672,7 +692,10 @@ function start(advanceOnce) {
   }
   running = advanceOnce || !running;
   oneStep = advanceOnce;
-  if (running) announce(advanceOnce ? "다음 작업 단계까지 실행합니다." : "시나리오 실행 중입니다.");
+  if (running) {
+    announce(advanceOnce ? "다음 작업 단계까지 실행합니다." : "시나리오 실행 중입니다.");
+    showMobileScene();
+  }
   else announce("시뮬레이션을 일시정지했습니다.");
   updateReadouts();
 }
@@ -689,7 +712,8 @@ loadScenarios();
 syncControls();
 enableFullscreen();
 if (initialize()) {
-  $("#lab-workspace").addEventListener("pointerup", audio.unlock);
+  enableMobileControls();
+  workspace.addEventListener("pointerup", audio.unlock);
   editor = openRoutineEditor(appliedRoutine, {
     apply(routine, run) {
       appliedRoutine = routine;
@@ -698,8 +722,8 @@ if (initialize()) {
       reset();
       if (run) {
         start(false);
-        $("#lab-workspace").scrollIntoView({ block: "start" });
-        $("#run").focus({ preventScroll: true });
+        workspace.scrollIntoView({ block: "start" });
+        runButton.focus({ preventScroll: true });
       }
     },
     layoutError: () => id === "custom" ? kit.placementError() : "",
@@ -736,9 +760,9 @@ if (initialize()) {
     if (mode === button.dataset.mode) return;
     mode = button.dataset.mode;
     reset();
+    showMobileScene();
   }));
   $$("[data-view]").forEach((button) => button.addEventListener("click", () => useView(button.dataset.view)));
-  mobileLayout.addEventListener("change", () => { clearDrive(); placeDriveControls(); });
   select.addEventListener("change", () => {
     id = select.value;
     customPreview = id === "custom";
