@@ -13,7 +13,7 @@ function setIcon(container, id) {
 const menu = $(".site-nav");
 const menuToggle = $(".menu-toggle");
 const menuGroups = $$(".nav-group", menu);
-const desktopNavigation = matchMedia("(min-width: 821px)");
+const desktopNavigation = matchMedia("(min-width: 921px)");
 
 function setMenu(open) {
   menu.classList.toggle("is-open", open);

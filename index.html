@@ -21,10 +21,10 @@
   <link rel="icon" href="./assets/img/nexa-symbol.svg" type="image/svg+xml" sizes="any">
   <link rel="preload" href="./assets/img/hero.webp" as="image" fetchpriority="high">
   <link rel="preload" href="./assets/vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/site.css?v=7">
+  <link rel="stylesheet" href="./assets/site.css?v=8">
   <script defer src="./assets/vendor/gsap.min.js"></script>
   <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
-  <script defer src="./assets/site.js?v=5"></script>
+  <script defer src="./assets/site.js?v=6"></script>
 </head>
 <body id="top">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -67,6 +67,7 @@
           </div>
         </details>
         <a href="#technology">기술</a>
+        <a href="#experience">제품 체험</a>
         <details class="nav-group" name="main-nav">
           <summary>도입 안내 <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
           <div class="nav-submenu">
@@ -175,6 +176,32 @@
             <span class="card-copy"><span><strong>궤도형 점검 로버</strong><span class="card-subtitle">협소 구역·설비 원격 점검</span></span><span class="card-arrow"><svg class="icon"><use href="#i-up-right"/></svg></span></span>
           </button>
         </article>
+      </div>
+    </section>
+
+    <section class="section home-experience" id="experience" aria-labelledby="experience-title">
+      <div class="shell">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span></span> NEXA SIMULATION LAB</p>
+            <h2 id="experience-title">로봇을 직접 움직여 보세요<span class="period">.</span></h2>
+          </div>
+          <p>생산 라인의 공정을 실행하거나 로봇을 수동으로 조작해 보세요. 작업 중에는 카메라를 돌려 관절과 장비의 동작을 자세히 볼 수 있습니다.</p>
+        </div>
+        <div class="experience-cards">
+          <article data-reveal>
+            <img src="./assets/img/control.webp" width="1200" height="675" alt="금속 부품을 들어 올리는 협동로봇 팔" loading="lazy">
+            <div><h3>협동로봇 팔</h3><p>부품 이송·분류, 정밀 조립, 비전 검사</p>
+              <a class="button button-compact" href="./experience.html?robot=arm">로봇 팔 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+            </div>
+          </article>
+          <article data-reveal>
+            <img src="./assets/img/perception.webp" width="1200" height="675" alt="산업 설비를 점검하는 사족보행 로봇" loading="lazy">
+            <div><h3>사족보행 로봇</h3><p>설비 순회 점검, 경사로 주행, 열화상 점검</p>
+              <a class="button button-compact" href="./experience.html?robot=dog">사족보행 로봇 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -399,7 +426,7 @@
           <img src="./assets/img/nexa-symbol.svg" width="64" height="64" alt="">
           <span class="brand-wordmark" lang="en"><span class="brand-name">NEXA</span><span class="brand-descriptor">ROBOTICS</span></span>
         </a>
-        <nav aria-label="푸터 메뉴"><a href="#about">회사소개</a><a href="#robotics">제품·서비스</a><a href="#industries">솔루션</a><a href="#technology">기술</a><a href="#process">도입 안내</a><a href="#contact">프로젝트 문의</a></nav>
+        <nav aria-label="푸터 메뉴"><a href="#about">회사소개</a><a href="#robotics">제품·서비스</a><a href="#industries">솔루션</a><a href="#technology">기술</a><a href="#experience">제품 체험</a><a href="#process">도입 안내</a><a href="#contact">프로젝트 문의</a></nav>
       </div>
       <div class="footer-base"><p>© 2026 NEXA ROBOTICS. All rights reserved.</p><p>Designed &amp; Developed By <strong>Eungyu Lee</strong></p></div>
     </div>
