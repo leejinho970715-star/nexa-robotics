@@ -15,14 +15,16 @@
 .robot-picker button, .mode-picker button { appearance: none; background: transparent; color: #34383d; border: 0; min-height: 42px; padding: 7px 16px; white-space: nowrap; font-size: 14px; font-weight: 680; }
 .robot-picker button[aria-pressed="true"], .mode-picker button[aria-pressed="true"] { color: white; background: #272b30; box-shadow: inset 0 -2px #ff561c; }
 .lab-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(276px, 316px); gap: 16px; align-items: start; }
-.lab-stage { min-width: 0; background: #171c20; color: #fff; }
+.lab-stage { container-type: inline-size; min-width: 0; background: #171c20; color: #fff; }
 .stage-toolbar { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 13px 8px 18px; border-bottom: 1px solid #3c4146; }
 .stage-title { display: flex; align-items: center; gap: 9px; font-size: 14px; }
 .stage-title span { width: 8px; height: 8px; background: #ff743c; }
 .camera-picker { display: flex; gap: 4px; }
 .stage-actions { display: flex; align-items: center; gap: 5px; }
-#fullscreen { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 4px 7px; color: #fff; background: #353e45; border: 1px solid #727b80; white-space: nowrap; font-size: 12px; font-weight: 680; }
-#fullscreen svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
+#fullscreen, #simulator-sound { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 4px 7px; color: #fff; background: #353e45; border: 1px solid #727b80; white-space: nowrap; font-size: 12px; font-weight: 680; }
+#fullscreen svg, #simulator-sound svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
+#simulator-sound[aria-pressed="false"] { color: #c4c8ca; background: #252b30; }
+#simulator-sound[aria-pressed="false"] .sound-waves, #simulator-sound[aria-pressed="true"] .sound-muted { display: none; }
 .lab-workspace:is(:fullscreen, .is-expanded) { width: 100%; height: 100%; min-height: 0; padding: 10px; background: #171c20; overflow: auto; }
 .lab-workspace.is-expanded { position: fixed; inset: 0; z-index: 30; }
 body:has(.lab-workspace.is-expanded) { overflow: hidden; }
@@ -120,34 +122,60 @@ body:has(.lab-workspace.is-expanded) { overflow: hidden; }
 #run-routine { background: #bc3d1b; border-color: #bc3d1b; color: #fff; }
 @media (max-width: 850px) {
   .lab-header-inner, .lab-shell { width: calc(100% - 36px); }
-  .lab-workspace { grid-template-columns: 1fr; }
+  .lab-workspace { grid-template-columns: minmax(0, 1fr); }
   .viewport { height: min(55vh, 540px); }
   .robot-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lab-workspace:is(:fullscreen, .is-expanded) .lab-console { max-height: none; }
   .lab-workspace:is(:fullscreen, .is-expanded) .viewport,
   .lab-workspace:is(:fullscreen, .is-expanded):has(.placement-bar:not([hidden])) .viewport { height: max(250px, 55dvh); }
+  .lab-console select, .routine-editor :is(input, select) { font-size: 16px; }
 }
 @media (max-width: 730px) {
-  .editor-grid { grid-template-columns: 1fr; }
+  .editor-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 850px) and (orientation: landscape) and (max-height: 520px) {
+  .lab-workspace:is(:fullscreen, .is-expanded) { grid-template-columns: minmax(0, 1fr) minmax(208px, 34%); }
+  .lab-workspace:is(:fullscreen, .is-expanded) .lab-console { max-height: calc(100dvh - 20px); }
+  .lab-workspace:is(:fullscreen, .is-expanded) .viewport { height: max(155px, calc(100dvh - 179px)); }
+  .lab-workspace:is(:fullscreen, .is-expanded):has(.placement-bar:not([hidden])) .viewport { height: max(145px, calc(100dvh - 230px)); }
+}
+@media (pointer: coarse) {
+  .robot-picker button, .mode-picker button, .placement-bar button, .routine-editor :is(input, select, button),
+  .auto-buttons button, .manual-actions button, #reset, #scan, #fullscreen, #simulator-sound, .camera-picker button { min-height: 44px; }
+  #fullscreen, #simulator-sound { min-width: 44px; }
+  #dog-drive-dock .direction-pad { width: 140px; grid-template-rows: repeat(2, 44px); }
+  #dog-drive-dock .direction-pad button { min-height: 44px; }
+  .edit-routine-link, .editor-stage-link { min-height: 44px; }
+  .task-actions button { min-width: 44px; }
+  .lab-console input[type="range"] { min-height: 30px; }
+  .viewport:has(#dog-drive-dock:not([hidden])) .scene-help { top: 8px; bottom: auto; left: 8px; max-width: calc(100% - 16px); padding: 5px 7px; font-size: 11px; }
+}
+@container (max-width: 470px) {
+  .readouts div { padding: 10px; }
+  .readouts strong { font-size: 13px; }
+  .stage-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; padding: 7px 8px; }
+  .stage-title { gap: 6px; padding-left: 3px; font-size: 13px; line-height: 1.3; word-break: keep-all; }
+  .stage-title span { flex: none; }
+  .stage-actions { display: contents; }
+  .camera-picker { grid-column: 1 / -1; grid-row: 2; border-top: 1px solid #3c4146; padding-top: 5px; }
+  .camera-picker button { flex: 1; padding-inline: 4px; }
+  #fullscreen, #simulator-sound { padding-inline: 7px; }
+  #simulator-sound span { display: none; }
+  .placement-selection { flex-basis: 100%; margin-left: 0; }
 }
 @media (max-width: 520px) {
   .lab-header-inner { min-height: 62px; }
   .lab-shell { padding-top: 25px; }
   .lab-intro { display: grid; }
   .robot-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .robot-picker button { padding-inline: 4px; font-size: 12px; }
+  .robot-picker button { padding-inline: 4px; font-size: 13px; white-space: normal; word-break: keep-all; }
   .robot-picker [data-robot="fleet"] { grid-column: 1 / -1; }
-  .viewport { min-height: 255px; height: 39vh; }
-  .readouts div { padding: 10px; }
-  .readouts strong { font-size: 13px; }
-  .stage-toolbar { padding-inline: 10px; }
-  .camera-picker button { padding-inline: 5px; }
-  .stage-toolbar { min-height: 51px; gap: 5px; }
-  .stage-title { font-size: 12px; gap: 5px; }
-  #fullscreen { padding-inline: 3px; font-size: 11px; }
-  #fullscreen svg { width: 13px; height: 13px; }
-  .viewport:has(#dog-drive-dock:not([hidden])) .scene-help { max-width: min(135px, 46%); }
+  .viewport { min-height: 255px; height: 42svh; }
   .editor-heading, .editor-bottom { flex-wrap: wrap; }
-  .worker-tasks li { grid-template-columns: 19px minmax(76px, .9fr) minmax(80px, 1fr); }
+  .editor-position { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .editor-position button { grid-column: 1 / -1; justify-self: start; }
+  .worker-tasks li { grid-template-columns: 19px minmax(0, .98fr) minmax(0, 1fr); }
   .task-actions { grid-column: 2 / -1; justify-content: end; }
+  .editor-apply { width: 100%; }
+  .editor-apply button { flex: 1; }
 }

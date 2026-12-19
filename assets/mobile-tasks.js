@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { box, floorMarker, group, palette as p } from "./simulation-models.js";
+import { box, floorMarker, palette as p } from "./simulation-models.js";
 import { factory, table } from "./simulation-scenes.js";
 import { mobileModels } from "./mobile-robots.js";
+import { addTravelObstacle, travelSpace } from "./travel-space.js";
 
 export const mobileScenarios = {
   handling: { robot: "humanoid", title: "작업대 간 자재 운반", stage: "작업자 보조 셀", goals: 3, description: "이족보행으로 공급대에 접근해 자재를 받고, 작업대까지 운반한 뒤 검수 지점으로 이동합니다." },
@@ -18,33 +19,77 @@ export const fleetScenarios = {
 const damp = THREE.MathUtils.damp;
 const clamp = THREE.MathUtils.clamp;
 const angleGap = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const routesByState = new WeakMap();
+const openSpace = () => true;
 
 export function mobileState(x, z, height = 0) {
   return { x, z, height, yaw: 0, velocity: 0, turning: 0, working: false, clock: 0 };
 }
 
-export function navigateMobile(state, target, dt, limit, topSpeed = 1.45, clear) {
-  const dx = target.x - state.x, dz = target.z - state.z;
+export function navigateMobile(state, target, dt, limit, topSpeed = 1.45, space) {
+  const height = target.height ?? state.height;
+  const distanceToTarget = Math.hypot(target.x - state.x, target.z - state.z);
+  const clear = space?.clear;
+  if (height - state.height > .09) {
+    driveMobile(state, 0, 0, height, dt, limit, clear);
+    return false;
+  }
+  const requestedHeight = distanceToTarget > .19 ? Math.max(height, state.height) : height;
+  let waypoint = target;
+  let detouring = false;
+  if (space && distanceToTarget > .18) {
+    const key = [target.x, target.z, height].join("/");
+    let route = routesByState.get(state);
+    if (route?.key !== key || route.retry > .5) {
+      route = { key, points: space.path(state, target, requestedHeight, limit), retry: 0 };
+      routesByState.set(state, route);
+    }
+    if (route.points?.length > 1 && Math.hypot(route.points[0].x - state.x, route.points[0].z - state.z) < .09) route.points.shift();
+    if (!route.points) {
+      driveMobile(state, 0, 0, requestedHeight, dt, limit, clear);
+      state.blocked = true;
+      route.retry += dt;
+      return false;
+    }
+    waypoint = route.points[0];
+    detouring = route.points.length > 1;
+    route.retry = state.blocked ? route.retry + dt : 0;
+  }
+  const dx = waypoint.x - state.x, dz = waypoint.z - state.z;
   const distance = Math.hypot(dx, dz);
-  const heading = distance > .13 ? angleGap(Math.atan2(dx, dz), state.yaw) : 0;
-  const velocity = distance > .13 && Math.abs(heading) < .76 ? Math.min(topSpeed, distance * 3.4) * Math.cos(heading) : 0;
-  driveMobile(state, velocity, clamp(heading * 3.9, -2.7, 2.7), target.height ?? state.height, dt, limit, clear);
-  return distance < .19 && Math.abs(state.height - (target.height ?? state.height)) < .13 && Math.abs(state.velocity) < .43;
+  const enoughDistance = distance > (detouring ? .07 : .13);
+  const heading = enoughDistance ? angleGap(Math.atan2(dx, dz), state.yaw) : 0;
+  const velocity = enoughDistance && Math.abs(heading) < .62 ? Math.min(topSpeed, distance * 3.4) * Math.cos(heading) : 0;
+  driveMobile(state, velocity, clamp(heading * 3.9, -2.7, 2.7), requestedHeight, dt, limit, clear);
+  return distanceToTarget < .19 && Math.abs(state.height - height) < .13 && Math.abs(state.velocity) < .43;
 }
 
-export function driveMobile(state, velocity, turning, height, dt, limit = 4.6, clear = () => true) {
+export function driveMobile(state, velocity, turning, height, dt, limit = 4.6, clear = openSpace) {
   state.clock += dt;
   state.velocity = damp(state.velocity, velocity, 7, dt);
   state.turning = damp(state.turning, turning, 10, dt);
-  state.height = damp(state.height, height, 3.2, dt);
-  state.yaw += state.turning * dt;
-  const x = clamp(state.x + Math.sin(state.yaw) * state.velocity * dt, -limit, limit);
-  const z = clamp(state.z + Math.cos(state.yaw) * state.velocity * dt, -limit, limit);
-  if (clear(x, z)) {
-    state.x = x;
-    state.z = z;
-  } else {
-    state.velocity = 0;
+  state.blocked = false;
+  const altitude = damp(state.height, height, 3.2, dt);
+  if (clear(state.x, state.z, state.yaw, altitude)) {
+    state.height = altitude;
+  } else if (Math.abs(altitude - state.height) > .001) state.blocked = true;
+
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(state.velocity) * dt / .045, Math.abs(state.turning) * dt / .055)));
+  for (let i = 0; i < steps; i++) {
+    const yaw = state.yaw + state.turning * dt / steps;
+    if (clear(state.x, state.z, yaw, state.height)) state.yaw = yaw;
+    else { state.turning = 0; state.blocked = true; }
+    const travel = state.velocity * dt / steps;
+    if (Math.abs(travel) < 1e-8) continue;
+    const x = clamp(state.x + Math.sin(state.yaw) * travel, -limit, limit);
+    const z = clamp(state.z + Math.cos(state.yaw) * travel, -limit, limit);
+    if (Math.hypot(x - state.x, z - state.z) >= Math.abs(travel) * .5 && clear(x, z, state.yaw, state.height)) {
+      state.x = x;
+      state.z = z;
+    } else {
+      state.velocity = 0;
+      state.blocked = true;
+    }
   }
 }
 
@@ -67,9 +112,9 @@ const routes = {
     task(2.56, 2.9, "착륙", "지정 위치에 착륙했습니다.", { height: .36 })
   ],
   rover: [
-    task(-2.55, -.65, "하부 배관 통과", "하부 배관의 시야를 확보했습니다."),
-    task(.2, 1.0, "중앙 밸브 확인", "중앙 밸브를 촬영했습니다."),
-    task(2.6, -.88, "반대편 설비 확인", "마지막 설비 점검을 완료했습니다.")
+    task(-2.55, -1.35, "하부 배관 통과", "하부 배관의 시야를 확보했습니다."),
+    task(-2.55, .55, "중앙 밸브 확인", "중앙 밸브를 촬영했습니다."),
+    task(-2.55, 2.45, "반대편 설비 확인", "마지막 설비 점검을 완료했습니다.")
   ]
 };
 
@@ -84,34 +129,41 @@ export function makeMobileTask(scene, robot) {
     const marker = floorMarker(scene, x, .012, z, 0xff873a, .45);
     if (height > .4) {
       floorMarker(scene, x, height, z, 0xffa35e, .43);
-      box(scene, p.steel, .03, height, .03, x - .63, height / 2, z);
+      box(scene, p.steel, .10, height, .10, x, height / 2, z - 1.92);
+      addTravelObstacle(scene, x, z - 1.92, .10, .10, 0, height);
     }
     return marker;
   });
-  const obstacles = [];
   const crates = [];
   if (robot === "humanoid" || robot === "amr") {
     for (const [index, position] of steps.slice(0, 2).entries()) {
-      const x = position.x + (index ? 1.12 : -1.12), z = position.z;
-      const station = group(scene, x, 0, z);
-      table(station, 0, 0, 1.16, .64);
-      crates.push(box(station, p.blue, .43, .24, .42, 0, 1.14, 0));
+      const x = position.x + (index ? 1.86 : -1.86), z = position.z;
+      table(scene, x, z, 1.16, .64);
+      crates.push(box(scene, p.blue, .43, .24, .42, x, 1.14, z));
       crates[index].visible = index === 0;
-      obstacles.push([x, z, .7, .43]);
-      box(station, p.orange, .87, .038, .033, 0, .94, .309);
+      box(scene, p.orange, .87, .038, .033, x, .94, z + .309);
+    }
+    if (robot === "amr") {
+      box(scene, p.dark, .84, .83, 1.28, -.38, .415, .17);
+      box(scene, p.orange, .87, .055, 1.30, -.38, .852, .17);
+      addTravelObstacle(scene, -.38, .17, .87, 1.30, 0, .88);
     }
   } else if (robot === "rover") {
-    for (const [x, z] of [[-2.57, -.65], [.2, 1.0], [2.63, -.86]]) {
-      box(scene, p.steel, .13, 1.45, .13, x - .68, .725, z);
-      box(scene, p.steel, .13, 1.45, .13, x + .68, .725, z);
-      box(scene, p.metal, 1.46, .16, .31, x, 1.47, z);
-      box(scene, p.orange, .43, .035, .067, x, 1.56, z);
+    for (const { x, z } of steps) {
+      for (const side of [-1, 1]) {
+        const post = x + side * 1.24;
+        box(scene, p.steel, .15, 1.53, .19, post, .765, z);
+        addTravelObstacle(scene, post, z, .15, .19, 0, 1.53);
+      }
+      box(scene, p.metal, 2.63, .19, .31, x, 1.54, z);
+      addTravelObstacle(scene, x, z, 2.63, .31, 1.445, 1.635);
+      box(scene, p.orange, .43, .035, .067, x, 1.65, z);
     }
   }
   model.pose(state, 0);
   return {
     model, state, steps, markers,
-    free: (x, z) => !obstacles.some(([ox, oz, w, d]) => Math.abs(x - ox) < w && Math.abs(z - oz) < d),
+    space: travelSpace(scene, robot),
     finish(index) {
       const step = steps[index];
       markers[index].material.color.set(0x64dfb0);

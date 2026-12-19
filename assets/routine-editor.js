@@ -33,7 +33,7 @@ export function openRoutineEditor(initial, handlers) {
   }
 
   function pending(check = false) {
-    const error = check && validateRoutine(draft);
+    const error = check && (validateRoutine(draft) || handlers.layoutError());
     if (error) message(error, true);
     else message("현재 배치로 실행하거나 이 브라우저에 저장할 수 있습니다.");
   }
@@ -187,7 +187,7 @@ export function openRoutineEditor(initial, handlers) {
   });
 
   function save() {
-    const error = validateRoutine(draft);
+    const error = validateRoutine(draft) || handlers.layoutError();
     if (error) { message(error, true); return null; }
     const routine = structuredClone(draft);
     let saved = true;

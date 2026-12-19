@@ -13,7 +13,7 @@ export const stationSpecs = {
   buffer: { name: "공용 버퍼", x: -.45, z: .24, parts: 0, capacity: 1 },
   output: { name: "출고대", x: 2.35, z: .48, parts: 0, capacity: 3 },
   north: { name: "설비 A", x: 3.55, z: -2.65 },
-  south: { name: "설비 B", x: -3.55, z: 2.62 }
+  south: { name: "설비 B", x: -3.55, z: 3.12 }
 };
 export const mapLimits = { x: 5.5, z: 4 };
 export const headingOf = (worker) => worker.heading ?? 0;

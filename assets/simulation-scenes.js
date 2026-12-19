@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { box, cylinder, floorMarker, makeArm, makeDog, makePart, palette } from "./simulation-models.js";
+import { addTravelObstacle, travelSpace } from "./travel-space.js";
 
 const surface = new THREE.MeshStandardMaterial({ color: 0x363e43, roughness: .75 });
 const wall = new THREE.MeshStandardMaterial({ color: 0x4b5862, roughness: .75 });
@@ -43,7 +44,9 @@ export function factory(scene, isArm) {
     box(scene, palette.metal, 1.48, .055, .68, x, .98, -5.35);
     box(scene, palette.blue, .57, .51, .03, x - .37, .49, -5.018);
     box(scene, blueLight, .17, .034, .036, x + .42, .73, -5.017);
+    addTravelObstacle(scene, x, -5.33, 1.48, .72, 0, 1.01);
   }
+  addTravelObstacle(scene, 0, -6.28, 17.55, .33, 0, 3.65);
 }
 
 export function table(scene, x, z, w, depth, material = palette.steel) {
@@ -53,6 +56,7 @@ export function table(scene, x, z, w, depth, material = palette.steel) {
   }
   box(scene, palette.dark, w * .84, .061, depth * .77, x, .28, z);
   box(scene, material, w, .14, depth, x, .92, z);
+  addTravelObstacle(scene, x, z, w, depth, 0, 1.19);
 }
 
 function tray(scene, x, z, width, depth, color) {
@@ -133,19 +137,20 @@ export function dogCourse(scene, id) {
     }
   }
   const stations = terrain ? [[0, -1.7], [0, .1], [0, 2.9]] : [[-2.68, -.66], [.10, 2.34], [2.72, -.7]];
-  const equipment = terrain ? [] : [[-3.85, -.66], [.1, 3.83], [3.85, -.7]];
+  const equipment = terrain ? [] : [[-4.22, -.66], [.1, 4.12], [4.22, -.7]];
   for (const [x, z] of equipment) {
     box(scene, palette.dark, 1, 1.35, .89, x, .675, z);
     box(scene, palette.metal, 1.05, .08, .94, x, 1.38, z);
     box(scene, palette.blue, .73, .86, .039, x, .70, z + .454);
     for (let i = 0; i < 5; i++) box(scene, palette.rubber, .5, .033, .035, x, .43 + i * .075, z + .483);
     box(scene, id === "thermal" ? palette.lamp : greenLight, .28, .095, .046, x, 1.14, z + .476);
+    addTravelObstacle(scene, x, z + .025, 1.05, .99, 0, 1.43);
   }
   const markers = stations.map(([x, z]) => floorMarker(scene, x, ground(x, z), z, 0xff7a32, .47));
   const dog = makeDog(scene, ground);
   return {
     dog, markers, stations, ground,
-    blocked: (x, z) => equipment.some(([equipmentX, equipmentZ]) => Math.abs(x - equipmentX) < .87 && Math.abs(z - equipmentZ) < .87),
+    space: travelSpace(scene, "dog"),
     home: terrain ? [0, -3.62] : [-2.92, -3.28]
   };
 }

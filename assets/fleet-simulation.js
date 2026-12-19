@@ -3,6 +3,7 @@ import { box, floorMarker, group, makeArm, makeDog, makePart, palette as p } fro
 import { makeAMR, makeDrone, makeHumanoid } from "./mobile-robots.js";
 import { driveMobile, mobileState, navigateMobile } from "./mobile-tasks.js";
 import { factory, table } from "./simulation-scenes.js";
+import { addTravelObstacle, travelSpace } from "./travel-space.js";
 
 const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -13,7 +14,8 @@ export function armWorker(scene, x, z, name) {
   const arm = makeArm(pivot);
   const startPose = { reach: 1.55, y: 2.55, yaw: Math.PI / 2 };
   arm.pose(startPose.reach, startPose.y, startPose.yaw, false);
-  return { pivot, arm, name, pose: startPose, job: null, status: "작업 대기" };
+  const base = addTravelObstacle(scene, x, z, 1.22, 1.22, 0, 1.08);
+  return { pivot, arm, base, name, type: "arm", pose: startPose, job: null, status: "작업 대기" };
 }
 
 export function localPose(worker, position, height = position.y) {
@@ -157,7 +159,7 @@ function advance(worker, dt, topSpeed) {
   const next = worker.route[worker.index];
   if (!next) return true;
   worker.status = worker.statuses[worker.index];
-  if (navigateMobile(worker.state, next, dt, 6.0, topSpeed)) worker.index++;
+  if (navigateMobile(worker.state, next, dt, 6.0, topSpeed, worker.space)) worker.index++;
   worker.model.pose(worker.state, dt);
   return worker.index === worker.route.length;
 }
@@ -175,7 +177,7 @@ export function mixedFleet(scene) {
     [{ x: 4.12, z: -3.2, height: 2.4 }, { x: 4.38, z: .30, height: 3.3 }, { x: 4.15, z: -3.6, height: .36 }],
     ["이륙 및 센서 접근", "고소 설비 촬영", "착륙장 복귀"]);
   const humanWorker = mobileWorker(humanoid, mobileState(1.87, 3.65), "H1 · 인수",
-    [{ x: 1.88, z: 1.89 }, { x: 3.45, z: 2.8 }, { x: 4.21, z: 3.81 }],
+    [{ x: 1.88, z: 2.16 }, { x: 3.45, z: 2.8 }, { x: 4.68, z: 2.95 }],
     ["인수대 접근", "자재 및 기록 운반", "작업대 전달"]);
   const dogAdapter = {
     pose(state, dt) { dog.pose(state.x, state.z, state.yaw, state.velocity, state.turning, dt); }
@@ -189,7 +191,11 @@ export function mixedFleet(scene) {
   const target = v(1.88, 1.146, 1.05);
   pad(scene, 1.88, 1.05, .89, .68, p.orange);
   pad(scene, 4.8, 4.05, .8, .68, p.blue);
-  for (const [x, z] of [[-2.18, .75], [4.15, -3.6], [-.12, -2.83], [4.21, 3.81]]) floorMarker(scene, x, .008, z, 0xff873a, .43);
+  for (const [worker, type] of [[amrWorker, "amr"], [humanWorker, "humanoid"], [droneWorker, "drone"], [dogWorker, "dog"]]) {
+    worker.type = type;
+    worker.space = travelSpace(scene, type);
+  }
+  for (const [x, z] of [[-2.18, .75], [4.15, -3.6], [-.12, -2.83], [4.68, 2.95]]) floorMarker(scene, x, .008, z, 0xff873a, .43);
   const finished = new Set();
   let canUnload = false;
   let tookPart = false;
@@ -228,7 +234,7 @@ export function mixedFleet(scene) {
       updateTransfer(arm, dt);
       if (retreat && amrWorker.state.x > -4.75) {
         amrWorker.status = "빈 차량 복귀";
-        navigateMobile(amrWorker.state, { x: -5.05, z: .55 }, dt, 6, 1.08);
+        navigateMobile(amrWorker.state, { x: -5.05, z: .55 }, dt, 6, 1.08, amrWorker.space);
         amr.pose(amrWorker.state, dt);
       } else if (retreat) amrWorker.status = "복귀 완료";
       if (finished.has("unload") && !finished.has("handover")) {

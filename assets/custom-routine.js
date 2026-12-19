@@ -5,6 +5,7 @@ import { makeDog, makePart, floorMarker, box, palette as p } from "./simulation-
 import { mobileModels } from "./mobile-robots.js";
 import { driveMobile, mobileState, navigateMobile } from "./mobile-tasks.js";
 import { factory, table } from "./simulation-scenes.js";
+import { addTravelObstacle, travelSpace } from "./travel-space.js";
 
 const deck = 1.147;
 const travelHeight = 2.04;
@@ -28,8 +29,9 @@ function makeStations(scene) {
     } else {
       box(scene, p.dark, .68, 1.12, .44, x, .56, z);
       box(scene, p.lamp, .22, .055, .025, x, .88, z + .235);
+      addTravelObstacle(scene, x, z, .68, .50, 0, 1.12);
     }
-    const dock = { x, z: z + (z < 2.15 ? 1.22 : -1.22) };
+    const dock = { x, z: z + (z < 1.9 ? 1.63 : -1.63) };
     const ring = floorMarker(scene, dock.x, .012, dock.z, 0xff8d52, .38);
     return [key, { ...spec, location, stock, owner: null, dock, ring }];
   }));
@@ -61,6 +63,7 @@ function placeWorker(worker, config) {
   if (worker.pivot) {
     worker.pivot.position.set(config.x, 0, config.z);
     worker.pivot.rotation.y = yaw;
+    Object.assign(worker.base, { x: config.x, z: config.z });
     const { reach, y, yaw: jointYaw } = worker.pose;
     worker.arm.pose(reach, y, jointYaw, false);
   } else {
@@ -117,6 +120,7 @@ export function createCustomRoutine(scene, routine) {
   factory(scene, false);
   const stations = makeStations(scene);
   const workers = routine.workers.map((config, index) => makeWorker(scene, config, index));
+  for (const worker of workers) worker.space = travelSpace(scene, worker.type, worker.base);
   let complete = 0;
   let event = "각 로봇이 설정한 순서대로 작업할 준비가 되었습니다.";
   let stalled = false;
@@ -156,10 +160,12 @@ export function createCustomRoutine(scene, routine) {
       const flying = worker.type === "drone";
       const docks = flying ? [station.dock] : [0, -1.11, 1.11].map((offset) =>
         ({ x: station.dock.x + offset, z: station.dock.z }));
-      target = docks.find(({ x, z }) => Math.abs(x) <= mapLimits.x && (flying || workers.every((other) =>
+      const height = flying ? step.altitude : 0;
+      target = docks.find(({ x, z }) => Math.abs(x) <= mapLimits.x &&
+        worker.space.clear(x, z, Math.atan2(x - worker.state.x, z - worker.state.z), height) && (flying || workers.every((other) =>
         other === worker || !other.state || other.type === "drone" || Math.hypot(other.state.x - x, other.state.z - z) >= 1.0)));
       if (!target) { worker.status = station.name + " 도킹 공간 대기"; return; }
-      target = { ...target, height: flying ? step.altitude : 0 };
+      target = { ...target, height };
     }
     if (station) {
       station.owner = worker;
@@ -175,16 +181,22 @@ export function createCustomRoutine(scene, routine) {
     const { step, station, target } = job;
     const isWait = step.action === "wait";
     if (state) {
-      const arrived = !target || navigateMobile(state, target, dt, mapLimits.x, worker.type === "drone" ? 1.65 : 1.23);
+      const arrived = !target || navigateMobile(state, target, dt, mapLimits.x, worker.type === "drone" ? 1.65 : 1.23, worker.space);
       if (!arrived) {
         worker.status = station.name + "으로 이동";
+        job.blockedTime = state.blocked ? (job.blockedTime ?? 0) + dt : 0;
+        if (job.blockedTime > 4) {
+          stalled = true;
+          worker.status = "통로 차단";
+          event = worker.name + "의 이동 경로가 막혔습니다. 시작 위치와 작업장 통로를 확인하세요.";
+        }
         model.pose(state, dt);
         attachPayload(worker);
         return;
       }
       worker.status = actions[step.action] + (station ? " · " + station.name : "");
       state.working = step.action !== "wait" && step.action !== "move";
-      driveMobile(state, 0, 0, state.height, dt, mapLimits.x);
+      driveMobile(state, 0, 0, state.height, dt, mapLimits.x, worker.space.clear);
       model.pose(state, dt);
       attachPayload(worker);
       if (step.action === "pick" || step.action === "place") {
@@ -206,6 +218,13 @@ export function createCustomRoutine(scene, routine) {
     workers,
     roots: workers.map((worker) => worker.pivot ?? worker.model.root),
     place(index, config) { placeWorker(workers[index], config); },
+    placementError() {
+      for (const worker of workers) {
+        const { x, z, yaw = 0, height = 0 } = worker.state ?? worker.base;
+        if (!worker.space.clear(x, z, yaw, height)) return worker.name + "의 시작 위치가 설비와 겹칩니다. 3D 화면에서 위치나 방향을 조정하세요.";
+      }
+      return "";
+    },
     total,
     get complete() { return complete; },
     get signal() { return complete; },

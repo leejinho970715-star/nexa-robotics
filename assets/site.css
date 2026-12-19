@@ -353,7 +353,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .brand img { width: 48px; }
   .brand-name { font-size: 21px; }
   .brand-descriptor { font-size: 8px; }
-  .hero { min-height: clamp(560px, calc(94svh - var(--header-height)), 770px); }
+  .hero { min-height: clamp(min(560px, max(420px, calc(100svh - var(--header-height)))), calc(94svh - var(--header-height)), 770px); }
   .hero-image { object-position: 65% center; }
   .hero-shade { background: linear-gradient(90deg, #101317a8, #13161836 100%), linear-gradient(0deg, #101317ed, #1114180a 82%); }
   .hero-inner { align-items: end; padding-block: 90px 107px; }
@@ -365,7 +365,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .hero-tabs { width: 100%; gap: 5px; }
   .hero-tab { font-size: 12px; padding-inline: 7px; }
   .hero-tab-number { display: none; }
-  .hero-pause { width: 40px; height: 44px; }
+  .hero-pause { width: 44px; height: 44px; }
   .hero-scroll { display: none; }
   .section { padding-block: 71px; }
   .section h2 { --display-size: clamp(45px, 11vw, 71px); }
@@ -427,6 +427,16 @@ body:has(dialog[open]) { overflow: hidden; }
   .hero-controls { gap: 6px; }
   .catalog-toolbar { align-items: start; flex-direction: column; }
   .catalog-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) and (max-height: 620px) {
+  .hero-inner { padding-block: 44px 92px; }
+  .hero-controls { bottom: 16px; }
+}
+
+@media (max-width: 720px) and (pointer: coarse) {
+  .experience-carousel-controls .control-button, .quick-top { min-width: 44px; min-height: 44px; }
+  .site-nav .nav-submenu a { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
