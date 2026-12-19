@@ -16,9 +16,10 @@ export const stationSpecs = {
   south: { name: "설비 B", x: -3.55, z: 2.62 }
 };
 export const mapLimits = { x: 5.5, z: 4 };
+export const headingOf = (worker) => worker.heading ?? 0;
 export const customScenario = {
   robot: "fleet", title: "나만의 공정", stage: "사용자 설정 작업장",
-  description: "작업 순서와 시작 위치를 편집해 배치를 적용한 뒤 실행하세요."
+  description: "3D 화면에서 시작 위치와 방향을 바꾸고, 로봇별 작업 순서를 편집해 실행하세요."
 };
 
 const task = (action, station = "buffer", seconds = 1, altitude = 1.6) => ({ action, station, seconds, altitude });
@@ -63,6 +64,7 @@ export function validateRoutine(routine) {
     if (![worker.x, worker.z].every(Number.isFinite) || Math.abs(worker.x) > mapLimits.x || Math.abs(worker.z) > mapLimits.z) {
       return label + "의 시작 좌표가 작업장을 벗어났습니다.";
     }
+    if (!Number.isFinite(headingOf(worker)) || Math.abs(headingOf(worker)) > 180) return label + "의 방향은 -180°에서 180° 사이로 입력하세요.";
     if (routine.workers.slice(0, index).some((other) => Math.hypot(worker.x - other.x, worker.z - other.z) < 1.05)) {
       return label + "이 다른 로봇과 겹칩니다. 시작 위치를 옮겨 주세요.";
     }

@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { actions, mapLimits, stationSpecs, workerName } from "./routine-config.js";
-import { armWorker, localPose, startArmMotion, updateTransfer } from "./fleet-simulation.js";
+import { actions, headingOf, mapLimits, stationSpecs, workerName } from "./routine-config.js";
+import { armWorker, localPose, startArmMotion, updateTransfer, worldTool } from "./fleet-simulation.js";
 import { makeDog, makePart, floorMarker, box, palette as p } from "./simulation-models.js";
 import { mobileModels } from "./mobile-robots.js";
 import { driveMobile, mobileState, navigateMobile } from "./mobile-tasks.js";
@@ -39,15 +39,34 @@ function makeWorker(scene, config, index) {
   const { x, z, type } = config;
   const name = workerName(config, index);
   const worker = { name, type, tasks: config.tasks, index: 0, status: "작업 대기", carrying: null, job: null };
-  if (type === "arm") return Object.assign(worker, armWorker(scene, x, z, name));
+  if (type === "arm") {
+    Object.assign(worker, armWorker(scene, x, z, name));
+    worker.pose.yaw = -Math.PI / 2;
+    placeWorker(worker, config);
+    return worker;
+  }
   let model;
   if (type === "dog") {
     const dog = makeDog(scene, () => 0);
     model = { root: dog.root, pose(state, dt) { dog.pose(state.x, state.z, state.yaw, state.velocity, state.turning, dt); } };
   } else model = mobileModels[type](scene);
   const state = mobileState(x, z, type === "drone" ? homeAltitude : 0);
-  model.pose(state, 0);
-  return { ...worker, model, state };
+  Object.assign(worker, { model, state });
+  placeWorker(worker, config);
+  return worker;
+}
+
+function placeWorker(worker, config) {
+  const yaw = THREE.MathUtils.degToRad(headingOf(config));
+  if (worker.pivot) {
+    worker.pivot.position.set(config.x, 0, config.z);
+    worker.pivot.rotation.y = yaw;
+    const { reach, y, yaw: jointYaw } = worker.pose;
+    worker.arm.pose(reach, y, jointYaw, false);
+  } else {
+    Object.assign(worker.state, { x: config.x, z: config.z, yaw });
+    worker.model.pose(worker.state, 0);
+  }
 }
 
 function blockedBy(worker, step, station) {
@@ -74,7 +93,7 @@ function carryLocation(worker) {
 
 function attachPayload(worker) {
   if (!worker.carrying) return;
-  if (worker.arm) worker.carrying.position.copy(worker.arm.tool).add(worker.pivot.position);
+  if (worker.arm) worldTool(worker, worker.carrying.position);
   else worker.carrying.position.copy(carryLocation(worker));
 }
 
@@ -185,6 +204,8 @@ export function createCustomRoutine(scene, routine) {
 
   return {
     workers,
+    roots: workers.map((worker) => worker.pivot ?? worker.model.root),
+    place(index, config) { placeWorker(workers[index], config); },
     total,
     get complete() { return complete; },
     get signal() { return complete; },

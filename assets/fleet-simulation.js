@@ -17,8 +17,12 @@ export function armWorker(scene, x, z, name) {
 }
 
 export function localPose(worker, position, height = position.y) {
-  const x = position.x - worker.pivot.position.x, z = position.z - worker.pivot.position.z;
-  return { reach: Math.hypot(x, z), y: height, yaw: Math.atan2(-z, x) };
+  const { x, y, z } = worker.pivot.worldToLocal(new THREE.Vector3(position.x, height, position.z));
+  return { reach: Math.hypot(x, z), y, yaw: Math.atan2(-z, x) };
+}
+
+export function worldTool(worker, target) {
+  return worker.pivot.localToWorld(target.copy(worker.arm.tool));
 }
 
 function transfer(worker, part, target, verb, finish, inspect, clearSource) {
@@ -57,8 +61,8 @@ export function updateTransfer(worker, dt) {
   const { reach, y, yaw } = worker.pose;
   worker.arm.pose(reach, y, yaw, action.pick || (job.holding && !action.drop), dt);
   if (job.holding) {
-    job.part.position.copy(worker.arm.tool).add(worker.pivot.position);
-    job.part.rotation.y = yaw;
+    worldTool(worker, job.part.position);
+    job.part.rotation.y = yaw + worker.pivot.rotation.y;
   }
   if (t < 1) return;
   if (action.pick) job.holding = true;

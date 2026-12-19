@@ -1,4 +1,4 @@
-import { actions, eligibleStations, exampleRoutine, initialPosition, mapLimits, newTask, routineRobots,
+import { actions, eligibleStations, exampleRoutine, headingOf, initialPosition, newTask, routineRobots,
   stationSpecs, usesStation, validateRoutine, workerName } from "./routine-config.js";
 
 const storageKey = "nexa.custom-routine.v1";
@@ -15,16 +15,16 @@ export function savedRoutine() {
   return exampleRoutine();
 }
 
-export function openRoutineEditor(initial, apply) {
+export function openRoutineEditor(initial, handlers) {
   let draft = structuredClone(initial);
   let current = 0;
   const panel = get("routine-editor");
-  const map = get("editor-map");
   const roster = get("active-worker");
   const type = get("new-worker");
   const list = get("worker-tasks");
   const xInput = get("worker-x");
   const zInput = get("worker-z");
+  const headingInput = get("worker-heading");
   const feedback = get("editor-feedback");
 
   function message(text, error = false) {
@@ -32,24 +32,35 @@ export function openRoutineEditor(initial, apply) {
     feedback.classList.toggle("is-error", error);
   }
 
-  function pending() {
-    message("편집 내용을 실행 화면에 반영하려면 배치 적용을 누르세요.");
+  function pending(check = false) {
+    const error = check && validateRoutine(draft);
+    if (error) message(error, true);
+    else message("현재 배치로 실행하거나 이 브라우저에 저장할 수 있습니다.");
   }
 
-  function marker(css, title, x, z) {
-    const element = document.createElement("span");
-    element.className = css;
-    element.textContent = title;
-    element.style.left = (x / mapLimits.x + 1) * 50 + "%";
-    element.style.top = (z / mapLimits.z + 1) * 50 + "%";
-    return element;
+  function renderPosition() {
+    const worker = draft.workers[current];
+    xInput.value = worker.x;
+    zInput.value = worker.z;
+    headingInput.value = headingOf(worker);
   }
 
-  function redrawMap() {
-    const pins = Object.values(stationSpecs).map((station) => marker("editor-pin", station.name, station.x, station.z));
-    const units = draft.workers.flatMap((worker, index) => Number.isFinite(worker.x) && Number.isFinite(worker.z)
-      ? [marker("editor-marker" + (index === current ? " is-active" : ""), String(index + 1), worker.x, worker.z)] : []);
-    map.replaceChildren(...pins, ...units);
+  function selectWorker(index) {
+    if (current !== index) {
+      current = index;
+      roster.value = String(index);
+      renderPosition();
+      renderSteps();
+    }
+    handlers.selection();
+    return draft.workers[current];
+  }
+
+  function updatePosition(index, delta) {
+    const worker = draft.workers[index];
+    Object.assign(worker, delta);
+    if (index === current) renderPosition();
+    handlers.placement(index, worker);
   }
 
   function taskRow(step, index, worker) {
@@ -120,14 +131,11 @@ export function openRoutineEditor(initial, apply) {
   }
 
   function render() {
-    const worker = draft.workers[current];
     roster.replaceChildren(...draft.workers.map((item, index) => option(workerName(item, index), String(index), String(current))));
-    xInput.value = Number.isFinite(worker.x) ? worker.x : "";
-    zInput.value = Number.isFinite(worker.z) ? worker.z : "";
+    renderPosition();
     get("add-worker").disabled = draft.workers.length >= 8;
     get("remove-worker").disabled = draft.workers.length < 2;
     renderSteps();
-    redrawMap();
   }
 
   type.replaceChildren(...Object.entries(routineRobots).map(([key, spec]) => option(spec.name, key, "arm")));
@@ -136,25 +144,23 @@ export function openRoutineEditor(initial, apply) {
     item.textContent = spec.name + " (" + spec.x + ", " + spec.z + ")";
     return item;
   }));
-  roster.addEventListener("change", () => { current = Number(roster.value); render(); });
-  for (const [input, key] of [[xInput, "x"], [zInput, "z"]]) input.addEventListener("input", () => {
-    draft.workers[current][key] = input.valueAsNumber;
-    redrawMap();
-    pending();
-  });
-  map.addEventListener("click", (event) => {
-    const rect = map.getBoundingClientRect();
-    const worker = draft.workers[current];
-    worker.x = Math.round(((event.clientX - rect.left) / rect.width * 2 - 1) * mapLimits.x * 10) / 10;
-    worker.z = Math.round(((event.clientY - rect.top) / rect.height * 2 - 1) * mapLimits.z * 10) / 10;
-    render();
-    pending();
+  roster.addEventListener("change", () => selectWorker(Number(roster.value)));
+  for (const [input, key] of [[xInput, "x"], [zInput, "z"], [headingInput, "heading"]]) input.addEventListener("change", () => {
+    const value = input.valueAsNumber;
+    if (!Number.isFinite(value) || value < Number(input.min) || value > Number(input.max)) {
+      renderPosition();
+      message("좌표와 방향은 입력란에 표시된 범위 안에서 입력하세요.", true);
+      return;
+    }
+    updatePosition(current, { [key]: value });
+    pending(true);
   });
   get("add-worker").addEventListener("click", () => {
     const [x, z] = initialPosition(draft.workers);
     current = draft.workers.length;
     draft.workers.push({ type: type.value, x, z, tasks: [newTask(type.value)] });
     render();
+    handlers.structure();
     roster.focus();
     pending();
   });
@@ -162,6 +168,7 @@ export function openRoutineEditor(initial, apply) {
     draft.workers.splice(current, 1);
     current = Math.min(current, draft.workers.length - 1);
     render();
+    handlers.structure();
     roster.focus();
     pending();
   });
@@ -175,22 +182,35 @@ export function openRoutineEditor(initial, apply) {
     draft = exampleRoutine();
     current = 0;
     render();
+    handlers.structure();
     pending();
   });
 
-  for (const [button, run] of [[get("preview-routine"), false], [get("run-routine"), true]]) button.addEventListener("click", () => {
+  function save() {
     const error = validateRoutine(draft);
-    if (error) { message(error, true); return; }
+    if (error) { message(error, true); return null; }
     const routine = structuredClone(draft);
     let saved = true;
     try { localStorage.setItem(storageKey, JSON.stringify(routine)); }
     catch { saved = false; }
-    apply(routine, run);
-    message(saved ? "배치와 작업 순서를 이 브라우저에 저장했습니다." : "배치를 적용했습니다. 이 브라우저에서 저장 공간을 사용할 수 없습니다.");
+    message(saved ? "배치와 작업 순서를 이 브라우저에 저장했습니다." : "이 브라우저에서 배치를 저장할 공간을 사용할 수 없습니다.");
+    return routine;
+  }
+
+  for (const [button, run] of [[get("preview-routine"), false], [get("run-routine"), true]]) button.addEventListener("click", () => {
+    const routine = save();
+    if (routine) handlers.apply(routine, run);
   });
   render();
   message("예제 또는 이 브라우저에 저장된 배치를 편집할 수 있습니다.");
   return {
+    config: () => draft,
+    current: () => current,
+    selected: () => draft.workers[current],
+    select: selectWorker,
+    place: updatePosition,
+    commit: () => pending(true),
+    save,
     show(open) { panel.hidden = !open; }
   };
 }

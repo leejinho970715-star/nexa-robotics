@@ -6,8 +6,9 @@ import { mobileRobots } from "./mobile-robots.js";
 import { driveMobile, fleetScenarios, makeMobileTask, mobileScenarios, navigateMobile } from "./mobile-tasks.js";
 import { mixedFleet, productionLine } from "./fleet-simulation.js";
 import { createCustomRoutine } from "./custom-routine.js";
-import { customScenario } from "./routine-config.js";
+import { customScenario, headingOf, workerName } from "./routine-config.js";
 import { openRoutineEditor, savedRoutine } from "./routine-editor.js";
+import { enablePlacement } from "./placement-interaction.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -53,7 +54,8 @@ let dogState, checked = new Set();
 let lastTimestamp, lastReadout = "";
 let fleetEntries = [], lastFleetEvent = "", mobileWorkTime = 0;
 let appliedRoutine = savedRoutine();
-let editor;
+let editor, placement;
+let customPreview = id === "custom", placementEditing = customPreview, placementTool = "move";
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x323c45);
@@ -200,6 +202,7 @@ function syncControls() {
   $("#fleet-board").hidden = robot !== "fleet";
   $("#edit-routine-link").hidden = robot !== "fleet";
   editor?.show(id === "custom");
+  syncPlacement();
   $("#scan").textContent = ["arm", "dog", "rover"].includes(robot) ? "가까운 설비 점검" : "현재 지점 작업 실행";
   placeDriveControls();
   $("#manual-hint").hidden = !manual;
@@ -212,6 +215,38 @@ function syncControls() {
   $("#stage-title").textContent = scenarios[id].stage;
   syncGrip();
   updateReadouts();
+}
+
+function refreshPlacement() {
+  if (!editor || !placement) return;
+  placement.refresh();
+  if (!placementEditing) return;
+  const worker = editor.selected();
+  $("#placement-selection").textContent = workerName(worker, editor.current()) + " · "
+    + worker.x.toFixed(1) + ", " + worker.z.toFixed(1) + " m · " + headingOf(worker) + "°";
+}
+
+function syncPlacement() {
+  const isCustom = id === "custom";
+  const editable = Boolean(isCustom && placementEditing && kit?.roots && editor);
+  $("#placement-bar").hidden = !isCustom;
+  $("#placement-tools").hidden = !editable;
+  $("#placement-selection").hidden = !editable;
+  $("#toggle-placement").setAttribute("aria-pressed", editable);
+  viewport.classList.toggle("is-placing", editable);
+  $("#scene-help").textContent = editable
+    ? placementTool === "move" ? "로봇을 드래그하여 이동 · 빈 공간을 드래그하여 시점 회전" : "로봇을 좌우로 드래그하여 방향 조절"
+    : "드래그로 회전 · 휠 또는 두 손가락으로 확대";
+  placement?.bind(editable ? kit.roots : []);
+  refreshPlacement();
+}
+
+function editPlacement(forceReload = false) {
+  placementEditing = true;
+  if (!customPreview || forceReload) {
+    customPreview = true;
+    reset();
+  } else syncPlacement();
 }
 
 function syncGrip() {
@@ -258,7 +293,8 @@ function reset(resetCamera = false) {
     dogState = { x: kit.home[0], z: kit.home[1], yaw: 0, velocity: 0, turning: 0, scanning: false, scanTime: 0 };
     kit.dog.pose(dogState.x, dogState.z, 0, 0, 0, 0);
   } else if (robot === "fleet") {
-    kit = id === "custom" ? createCustomRoutine(world, appliedRoutine)
+    const routine = customPreview && editor ? editor.config() : appliedRoutine;
+    kit = id === "custom" ? createCustomRoutine(world, routine)
       : id === "line" ? productionLine(world) : mixedFleet(world);
     prepareBoard();
   } else {
@@ -268,7 +304,8 @@ function reset(resetCamera = false) {
   }
   if (resetCamera) useView(view);
   syncControls();
-  announce(mode === "auto" ? "시작을 누르면 시나리오를 실행합니다." : "직접 조작할 준비가 되었습니다.");
+  announce(placementEditing ? "3D 화면에서 로봇을 드래그해 배치하세요."
+    : mode === "auto" ? "시작을 누르면 시나리오를 실행합니다." : "직접 조작할 준비가 되었습니다.");
 }
 
 function prepareBoard() {
@@ -586,6 +623,17 @@ function tick(timestamp) {
 }
 
 function start(advanceOnce) {
+  if (id === "custom" && customPreview) {
+    const routine = editor.save();
+    if (!routine) {
+      announce("루틴 편집 화면에 표시된 배치 또는 작업 오류를 확인하세요.");
+      return;
+    }
+    appliedRoutine = routine;
+    customPreview = false;
+    placementEditing = false;
+    reset();
+  }
   running = advanceOnce || !running;
   oneStep = advanceOnce;
   if (running) announce(advanceOnce ? "다음 작업 단계까지 실행합니다." : "시나리오 실행 중입니다.");
@@ -605,14 +653,33 @@ loadScenarios();
 syncControls();
 enableFullscreen();
 if (initialize()) {
-  editor = openRoutineEditor(appliedRoutine, (routine, run) => {
-    appliedRoutine = routine;
-    reset();
-    if (run) {
-      start(false);
-      $("#lab-workspace").scrollIntoView({ block: "start" });
-      $("#run").focus({ preventScroll: true });
+  editor = openRoutineEditor(appliedRoutine, {
+    apply(routine, run) {
+      appliedRoutine = routine;
+      customPreview = !run;
+      placementEditing = !run;
+      reset();
+      if (run) {
+        start(false);
+        $("#lab-workspace").scrollIntoView({ block: "start" });
+        $("#run").focus({ preventScroll: true });
+      }
+    },
+    selection: refreshPlacement,
+    placement(index, worker) {
+      if (!customPreview) editPlacement(true);
+      else {
+        kit.place(index, worker);
+        refreshPlacement();
+      }
+    },
+    structure() {
+      editPlacement(true);
     }
+  });
+  placement = enablePlacement({
+    scene, canvas, camera, orbit,
+    selected: editor.selected, select: editor.select, change: editor.place, commit: editor.commit
   });
   reset(true);
   renderer.setAnimationLoop(tick);
@@ -620,6 +687,8 @@ if (initialize()) {
     if (robot === button.dataset.robot) return;
     robot = button.dataset.robot;
     id = defaults[robot];
+    customPreview = false;
+    placementEditing = false;
     if (robot === "fleet") mode = "auto";
     saveSelection();
     loadScenarios();
@@ -632,17 +701,44 @@ if (initialize()) {
   }));
   $$("[data-view]").forEach((button) => button.addEventListener("click", () => useView(button.dataset.view)));
   mobileLayout.addEventListener("change", () => { clearDrive(); placeDriveControls(); });
-  select.addEventListener("change", () => { id = select.value; saveSelection(); reset(); });
+  select.addEventListener("change", () => {
+    id = select.value;
+    customPreview = id === "custom";
+    placementEditing = customPreview;
+    saveSelection();
+    reset();
+  });
   $("#edit-routine-link").addEventListener("click", () => {
     if (id !== "custom") {
       id = "custom";
       select.value = id;
       saveSelection();
-      reset();
+      editPlacement(true);
+    } else {
+      editPlacement();
     }
-    $("#editor-title").focus({ preventScroll: true });
+    $("#toggle-placement").focus({ preventScroll: true });
   });
-  $("#reset").addEventListener("click", () => reset());
+  $("#edit-in-scene").addEventListener("click", () => {
+    editPlacement();
+    $("#toggle-placement").focus({ preventScroll: true });
+  });
+  $("#toggle-placement").addEventListener("click", () => {
+    if (placementEditing) {
+      placementEditing = false;
+      syncPlacement();
+    } else editPlacement();
+  });
+  $$("[data-placement]").forEach((button) => button.addEventListener("click", () => {
+    placementTool = button.dataset.placement;
+    placement.tool(placementTool);
+    $$("[data-placement]").forEach((item) => item.setAttribute("aria-pressed", item === button));
+    syncPlacement();
+  }));
+  $("#reset").addEventListener("click", () => {
+    if (id === "custom") editPlacement(true);
+    else reset();
+  });
   $("#run").addEventListener("click", () => start(false));
   $("#step").addEventListener("click", () => start(true));
   speed.addEventListener("input", () => { $("#speed-value").value = Number(speed.value).toFixed(2).replace(/0$/, "") + "×"; });

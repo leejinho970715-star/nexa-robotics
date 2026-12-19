@@ -8,9 +8,9 @@
   <title>제품 체험 | NEXA ROBOTICS</title>
   <link rel="icon" href="./assets/img/nexa-symbol.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="./assets/site.css?v=7">
-  <link rel="stylesheet" href="./assets/experience.css?v=3">
+  <link rel="stylesheet" href="./assets/experience.css?v=4">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js"}}</script>
-  <script type="module" src="./assets/experience.js?v=3"></script>
+  <script type="module" src="./assets/experience.js?v=4"></script>
 </head>
 <body class="experience">
   <header class="lab-header">
@@ -56,6 +56,14 @@
             </button>
           </div>
         </div>
+        <div class="placement-bar" id="placement-bar" hidden>
+          <button type="button" id="toggle-placement" aria-pressed="false">3D 배치 편집</button>
+          <div id="placement-tools" role="group" aria-label="배치 도구" hidden>
+            <button type="button" data-placement="move" aria-pressed="true">이동</button>
+            <button type="button" data-placement="rotate" aria-pressed="false">회전</button>
+          </div>
+          <span class="placement-selection" id="placement-selection" hidden></span>
+        </div>
         <div class="viewport" id="viewport">
           <canvas id="scene-canvas" aria-label="로봇과 작업 공간의 3D 화면"></canvas>
           <p id="scene-error" class="scene-error" role="status">3D 환경을 준비하는 중입니다.</p>
@@ -78,7 +86,7 @@
           <option value="assembly">정밀 조립</option>
           <option value="vision">비전 검사</option>
         </select>
-        <a class="edit-routine-link" id="edit-routine-link" href="#routine-editor" hidden>나만의 공정 편집 <span aria-hidden="true">↓</span></a>
+        <a class="edit-routine-link" id="edit-routine-link" href="#lab-workspace" hidden>나만의 공정 편집 <span aria-hidden="true">↗</span></a>
         <fieldset id="simulation-controls" aria-label="로봇 제어" disabled>
           <div class="mode-picker" id="mode-picker" role="group" aria-label="운전 모드">
             <button type="button" data-mode="auto" aria-pressed="true">자동 운전</button>
@@ -131,19 +139,14 @@
       <div class="editor-heading">
         <div>
           <h2 id="editor-title" tabindex="-1">나만의 공정 편집</h2>
-          <p>로봇을 선택한 다음 배치도에서 시작 위치를 지정하세요. 각 로봇은 위에서 아래로 작업을 실행하며, 부품이 도착하고 작업대를 사용할 수 있을 때 다음 로봇이 이어받습니다.</p>
+          <p>3D 화면에서 로봇을 드래그해 시작 위치와 방향을 정하세요. 로봇별 작업은 목록의 위에서 아래로 실행됩니다.</p>
         </div>
         <button type="button" id="restore-template">예제 불러오기</button>
       </div>
       <div class="editor-grid">
         <div class="editor-layout">
-          <h3>작업장 배치</h3>
-          <p class="editor-help">배치도를 클릭하거나 X·Z 좌표를 입력하세요.</p>
-          <div class="editor-map" id="editor-map" aria-hidden="true"></div>
-          <ul class="editor-stations" id="editor-stations" aria-label="공정 작업대"></ul>
-        </div>
-        <div class="editor-plan">
-          <h3>로봇과 작업 순서</h3>
+          <h3>로봇 배치</h3>
+          <a class="editor-stage-link" id="edit-in-scene" href="#lab-workspace">3D 화면에서 배치 편집 <span aria-hidden="true">↑</span></a>
           <div class="editor-roster">
             <label for="active-worker">편집할 로봇</label>
             <select id="active-worker"></select>
@@ -156,8 +159,13 @@
           <div class="editor-position">
             <label>X 좌표 (m) <input id="worker-x" type="number" min="-5.5" max="5.5" step=".1"></label>
             <label>Z 좌표 (m) <input id="worker-z" type="number" min="-4" max="4" step=".1"></label>
+            <label>방향 (°) <input id="worker-heading" type="number" min="-180" max="180" step="1"></label>
             <button type="button" id="remove-worker">로봇 삭제</button>
           </div>
+          <ul class="editor-stations" id="editor-stations" aria-label="공정 작업대"></ul>
+        </div>
+        <div class="editor-plan">
+          <h3>작업 순서</h3>
           <ol id="worker-tasks" class="worker-tasks" aria-label="선택 로봇의 작업 순서"></ol>
           <button type="button" id="add-task">작업 추가 <span aria-hidden="true">＋</span></button>
         </div>
@@ -165,7 +173,7 @@
       <div class="editor-bottom">
         <p id="editor-feedback" role="status"></p>
         <div class="editor-apply">
-          <button type="button" id="preview-routine">배치 적용</button>
+          <button type="button" id="preview-routine">배치 저장</button>
           <button type="button" id="run-routine">적용하고 실행 <span aria-hidden="true">▸</span></button>
         </div>
       </div>
