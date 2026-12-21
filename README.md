@@ -2,10 +2,10 @@
 
 피지컬 AI와 기업용 소프트웨어 AI를 소개하는 한국어 웹사이트입니다.
 
-- [공개 웹사이트](https://leejinho970715-star.github.io/nexa-robotics/)
+- [공개 웹사이트](https://nexa-robotics-three.vercel.app/)
 - [모션 레퍼런스](https://www.hanwhaocean.com/)
 
-별도 빌드 과정 없이 `index.html`과 `assets/`를 제공하는 정적 사이트입니다. GitHub Pages는 `main` 브랜치의 루트를 배포합니다. 로컬에서는 저장소 루트를 정적 HTTP 서버로 제공하면 됩니다.
+별도 빌드 과정 없이 `index.html`과 `assets/`를 제공하는 정적 사이트입니다. Vercel에서 배포합니다. 로컬에서는 저장소 루트를 정적 HTTP 서버로 제공하면 됩니다.
 
 - `index.html`은 화면 구성과 소셜 메타데이터를 담고 있습니다.
 - `assets/site.css`와 `assets/site.js`는 반응형 레이아웃, 제품 필터와 상세 모달, 적용 분야와 시스템 연동 탭, 문의서 다운로드, 3초 간격 메인 슬라이드를 담당합니다. GSAP ScrollTrigger는 기술 섹션의 확대, 인식·판단·제어 장면의 순차 등장, 도입 절차의 진행 표시를 스크롤에 연결합니다.
