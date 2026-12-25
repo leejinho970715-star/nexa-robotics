@@ -413,6 +413,7 @@ inquiryForm.addEventListener("submit", (event) => {
     emptyField.reportValidity();
     return;
   }
+  fetch('/api/inquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area: area.selectedOptions[0].textContent, organization: organization.value.trim(), details: details.value.trim() }) }).then((r) => { if (r.ok) $('.inquiry-status').textContent = '문의가 접수되었습니다.'; }).catch(() => {});
   const output = [
     "NEXA ROBOTICS 프로젝트 문의서",
     "",
