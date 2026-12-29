@@ -29,6 +29,22 @@
   <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
   <script defer src="./assets/vendor/swiper/swiper-bundle.min.js"></script>
   <script defer src="./assets/site.js?v=8"></script>
+  <style>
+    .rover-thumbnail {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(175deg, #959396, #a7a5a8 63%, #b2b0b3 81%, #c4c2c5);
+    }
+    .experience-cards .rover-thumbnail img {
+      width: 66%;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+      mask-image: linear-gradient(to right, transparent, black 5%, black 94%, transparent),
+                  linear-gradient(transparent, black 2.5%, black 96%, transparent);
+      mask-composite: intersect;
+    }
+  </style>
 </head>
 <body id="top">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -226,7 +242,7 @@
                 </div>
               </article>
               <article class="swiper-slide">
-                <img src="./assets/img/inspection.webp" width="720" height="540" alt="" loading="lazy">
+                <span class="rover-thumbnail"><img src="./assets/img/inspection.webp" width="720" height="540" alt="" loading="lazy"></span>
                 <div><h3>궤도형 점검 로버</h3><p>배관 아래 협소 구간 원격 점검</p>
                   <a class="button button-compact" href="./experience.html?robot=rover">점검 로버 체험 <svg class="icon"><use href="#i-up-right"/></svg></a>
                 </div>
