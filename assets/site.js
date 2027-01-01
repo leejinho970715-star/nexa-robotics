@@ -399,7 +399,10 @@ $$("[data-close-dialog]").forEach((button) => button.addEventListener("click", (
 $$("dialog").forEach((dialog) => dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 }));
-$("[data-open-inquiry]").addEventListener("click", () => openInquiry());
+const inquirySource=new URLSearchParams(location.search).get('inquiry')
+const experienced=Object.keys(robotExperiences).find(key=>robotExperiences[key]===inquirySource)
+$("[data-open-inquiry]").addEventListener("click", () => openInquiry(experienced))
+if(inquirySource)openInquiry(experienced)
 $("[data-product-inquiry]").addEventListener("click", () => {
   productDialog.close();
   openInquiry(selectedProduct);

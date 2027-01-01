@@ -700,7 +700,16 @@ function start(advanceOnce) {
   updateReadouts();
 }
 
+const inquiryLink=document.createElement('a')
+inquiryLink.className='tab-button'
+inquiryLink.textContent='문의하기'
+document.querySelector('.lab-back').after(inquiryLink)
+function syncInquiry(){
+ inquiryLink.href='./index.html?inquiry='+encodeURIComponent(robot)+'#contact'
+}
+syncInquiry()
 function saveSelection() {
+  syncInquiry()
   const url = new URL(location.href);
   url.searchParams.set("robot", robot);
   if (id === defaults[robot]) url.searchParams.delete("scenario");
